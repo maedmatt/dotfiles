@@ -25,12 +25,6 @@ name = "terminal"
 # red = "#ff6188"
 # green = "#a6e3a1"
 
-auto_switch = false
-
-# The active tab is drawn as panel_bg text on an accent background, so with
-# the terminal palette panel_bg must be dark to stay readable.
-[theme.custom]
-panel_bg = "black"
 [terminal]
 # Executable used for new interactive panes.
 # Empty means $SHELL, then /bin/sh.
