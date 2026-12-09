@@ -13,3 +13,6 @@ composer:
 hideThinkingBlock: false
 update:
   auto: false
+dev:
+  autoqa: false
+  autoqaConsent: denied
