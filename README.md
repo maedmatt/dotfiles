@@ -34,8 +34,6 @@ On Ubuntu:
 - Neovim's Mason installs the basedpyright language server into a Python virtual
   environment, which needs the `python3-venv` package. Only a user with sudo can
   install it.
-- `shared/gitconfig` holds a personal name and email. On a machine that other
-  people use, remove the `~/.gitconfig` link that `./install.sh` creates.
 
 ## Tools
 
@@ -160,7 +158,6 @@ shared/
 ├── ghostty/        # cross-platform terminal settings
 ├── nvim/           # neovim config
 ├── tmux.conf       # tmux config
-├── gitconfig       # git name and email, linked as ~/.gitconfig
 ├── yazi/           # yazi file manager
 ├── herdr/          # herdr config
 ├── btop/           # btop config (not linked on Omarchy)
