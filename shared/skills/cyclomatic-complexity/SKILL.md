@@ -15,9 +15,9 @@ Project linter config wins. If eslintrc, radon config, or similar sets a complex
 
 Thresholds:
 - 1-5: fine, leave alone
-- 6-10: watch, refactor if touching anyway
-- 11-15: refactor now
-- 15+: must split, no debate
+- 6-10: refactor only if you are changing the function anyway
+- 11-15: high, refactor it
+- 16 and up: too high, split it into smaller functions
 
 Tools:
 - Python: in a uv project, `uv add --dev radon` once, then `uv run radon cc -s -a <path>`; outside one, `uvx radon cc -s -a <path>` (no install needed).

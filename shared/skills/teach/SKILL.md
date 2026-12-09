@@ -1,6 +1,6 @@
 ---
 name: teach
-description: Teach the user anything so it actually locks in and is understood, not just memorized. Use ANY time you're explaining or teaching something, even a quick explanation. Requires the quiz and ask_user_question tools (pi extensions); if those tools are not available in this session, do NOT use this skill.
+description: "Pi only: needs the quiz and ask_user_question tools from the Pi extensions, so skip it in any session without them. Teach the user anything so it is understood, not just memorized. In Pi, use it any time you explain or teach something, even briefly."
 ---
 
 # Teaching
