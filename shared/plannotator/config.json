@@ -21,5 +21,8 @@
   "reviewAnalysis": {
     "semanticDiff": true,
     "callFlow": false
+  },
+  "inboxTool": {
+    "claude-code": false
   }
 }
