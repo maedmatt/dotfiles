@@ -18,6 +18,7 @@ DO_CLAUDE=false
 DO_CODEX=false
 DO_PI=false
 DO_OMP=false
+DO_PLANNOTATOR=false
 DO_DOTFILES=false
 
 if [[ $# -eq 0 ]]; then
@@ -26,11 +27,12 @@ fi
 
 for arg in "$@"; do
     case $arg in
-        --claude)   DO_CLAUDE=true ;;
-        --codex)    DO_CODEX=true ;;
-        --pi)       DO_PI=true ;;
-        --omp)      DO_OMP=true ;;
-        --all)      DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_DOTFILES=true ;;
+        --claude)      DO_CLAUDE=true ;;
+        --codex)       DO_CODEX=true ;;
+        --pi)          DO_PI=true ;;
+        --omp)         DO_OMP=true ;;
+        --plannotator) DO_PLANNOTATOR=true ;;
+        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_DOTFILES=true ;;
     esac
 done
 
@@ -86,7 +88,6 @@ install_pi() {
     link "$DOTFILES/shared/pi/settings.json" "$HOME/.pi/agent/settings.json"
     link "$DOTFILES/shared/pi/keybindings.json" "$HOME/.pi/agent/keybindings.json"
     link "$DOTFILES/shared/pi/cloak.json" "$HOME/.pi/agent/cloak.json"
-    link "$DOTFILES/shared/plannotator/config.json" "$HOME/.plannotator/config.json"
     # Single-file extensions and package directories are both linked; package
     # deps live in shared/pi/node_modules (gitignored), never symlinked.
     for extension in "$DOTFILES/shared/pi/extensions/"*.ts "$DOTFILES/shared/pi/extensions/"*/; do
@@ -108,6 +109,11 @@ install_omp() {
     echo "Installing Oh My Pi config..."
     link "$DOTFILES/shared/omp/config.yml" "$HOME/.omp/agent/config.yml"
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.omp/agent/AGENTS.md"
+}
+
+install_plannotator() {
+    echo "Installing Plannotator config..."
+    link "$DOTFILES/shared/plannotator/config.json" "$HOME/.plannotator/config.json"
 }
 
 install_dotfiles() {
@@ -138,6 +144,7 @@ if $DO_CLAUDE; then install_claude; fi
 if $DO_CODEX; then install_codex; fi
 if $DO_PI; then install_pi; fi
 if $DO_OMP; then install_omp; fi
+if $DO_PLANNOTATOR; then install_plannotator; fi
 # Codex, Pi, and Oh My Pi all read ~/.agents/skills
 if $DO_CODEX || $DO_PI || $DO_OMP; then link_skills "$HOME/.agents/skills"; fi
 if $DO_DOTFILES; then install_dotfiles; fi

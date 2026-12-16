@@ -9,12 +9,13 @@ lists what each machine needs and where to get it.
 ```bash
 git clone https://github.com/maedmatt/dotfiles.git ~/dotfiles && cd ~/dotfiles
 
-./install.sh            # symlink dotfiles
-./install.sh --claude   # symlink Claude Code config
-./install.sh --codex    # symlink Codex rules, prompts, skills, and optional local config
-./install.sh --pi       # symlink Pi config, extensions, theme, rules, and skills
-./install.sh --omp      # symlink Oh My Pi settings, rules, and skills
-./install.sh --all      # everything
+./install.sh               # symlink dotfiles
+./install.sh --claude      # symlink Claude Code config
+./install.sh --codex       # symlink Codex rules, prompts, skills, and optional local config
+./install.sh --pi          # symlink Pi config, extensions, theme, rules, and skills
+./install.sh --omp         # symlink Oh My Pi settings, rules, and skills
+./install.sh --all         # everything above
+./install.sh --plannotator # optional: symlink Plannotator config (not included in --all)
 ```
 
 ## Operating systems
@@ -77,7 +78,7 @@ Agents:
 | [bun](https://bun.sh/docs/installation) | The Claude Code status line (`bunx ccstatusline`) |
 | [Codex](https://github.com/openai/codex) | `--codex`, and the `codex-image-gen` skill |
 | [Pi](https://pi.dev) | `--pi`. Needs Node.js 22.19 or newer. Install Pi first: `--pi` installs the extension packages with npm. Pi's installer adds its own Node.js, which `linux/bashrc` puts on PATH. |
-| [Plannotator](https://plannotator.ai) | Plan review in Claude Code and Pi; see [Skills](#skills) |
+| [Plannotator](https://plannotator.ai) | Optional per-machine plan review (not enabled by default; `--plannotator` links `shared/plannotator/config.json`, see [Skills](#skills)) |
 
 ## Omarchy
 
@@ -164,7 +165,7 @@ shared/
 ├── ruff/           # ruff config
 ├── claude/         # claude code (rules, commands, settings)
 ├── ccstatusline/   # claude code status line
-├── plannotator/    # plannotator config, linked by --pi
+├── plannotator/    # optional plannotator config, linked by --plannotator
 ├── codex/          # openai codex (AGENTS.md, prompts, optional ignored config.toml)
 ├── pi/             # pi settings, extensions, and themes
 ├── omp/            # oh my pi settings (shared rules and skills linked at install)
@@ -203,14 +204,16 @@ your agents (for example `./install.sh --claude --pi`). Re-running also removes
 links to skills deleted from `shared/skills/`. Restart or reload each agent afterwards.
 
 Skills that a tool's installer writes stay out of the repo, because the tool
-updates them together with its own version. Run these on each machine:
+updates them together with its own version. Run this on each machine:
 
 ```bash
 hf skills add --global                               # hf-cli; hf update refreshes it
-curl -fsSL https://plannotator.ai/install.sh | bash  # plannotator-review, plannotator-annotate, plannotator-last
 ```
 
-Both write to `~/.agents/skills/` and `~/.claude/skills/`. Plannotator puts a
-Claude Code variant in `~/.claude/skills/`. The `herdr` skill in `shared/skills/`
-only points to `herdr --skill`, which prints the skill for the installed Herdr
-version.
+It writes to `~/.agents/skills/` and `~/.claude/skills/`. Plannotator is
+optional and not enabled in the shared agent settings; on machines where you
+want it, run `curl -fsSL https://plannotator.ai/install.sh | bash` and
+`./install.sh --plannotator` (and avoid committing plugin or package entries it
+adds to the tracked `shared/claude/settings.json` and `shared/pi/settings.json`).
+The `herdr` skill in `shared/skills/` only points to `herdr --skill`, which
+prints the skill for the installed Herdr version.

@@ -4,9 +4,7 @@
   "defaultModel": "gpt-6.2-astra",
   "defaultThinkingLevel": "xhigh",
   "theme": "catppuccin-macchiato",
-  "packages": [
-    "npm:@plannotator/pi-extension"
-  ],
+  "packages": [],
   "enabledModels": [
     "xai/grok-4.7:xhigh",
     "openai-codex/gpt-6.2-astra:xhigh"
