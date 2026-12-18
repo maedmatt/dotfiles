@@ -2,3 +2,4 @@
 config-file = ~/dotfiles/shared/ghostty/config
 
 macos-non-native-fullscreen = true
+macos-titlebar-style = hidden
