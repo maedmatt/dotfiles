@@ -1,13 +1,15 @@
 {
-  "lastChangelogVersion": "1.6.0",
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-astra",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "xhigh",
   "theme": "catppuccin-macchiato",
   "packages": [],
   "enabledModels": [
     "xai/grok-4.7:xhigh",
-    "openai-codex/gpt-6.2-astra:xhigh"
+    "openai-codex/gpt-6.3-astra:xhigh"
   ],
   "enableInstallTelemetry": false,
   "showHardwareCursor": false,
