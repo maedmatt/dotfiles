@@ -1,5 +1,4 @@
 modelRoles:
-  advisor: anthropic/claude-fable-5:xhigh
   web: web/exa
   default: anthropic/claude-opus-5-5:xhigh
 theme:
@@ -16,3 +15,11 @@ update:
 dev:
   autoqa: false
   autoqaConsent: denied
+tui:
+  screen: fullscreen 
+retry:
+  fallbackChains:
+    default:
+      - openai-codex/gpt-6.3-astra
+compaction:
+  thresholdTokens: 600000
