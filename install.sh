@@ -18,6 +18,7 @@ DO_CLAUDE=false
 DO_CODEX=false
 DO_PI=false
 DO_OMP=false
+DO_AGY=false
 DO_PLANNOTATOR=false
 DO_DOTFILES=false
 
@@ -31,8 +32,9 @@ for arg in "$@"; do
         --codex)       DO_CODEX=true ;;
         --pi)          DO_PI=true ;;
         --omp)         DO_OMP=true ;;
+        --agy)         DO_AGY=true ;;
         --plannotator) DO_PLANNOTATOR=true ;;
-        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_DOTFILES=true ;;
+        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_AGY=true; DO_DOTFILES=true ;;
     esac
 done
 
@@ -111,6 +113,14 @@ install_omp() {
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.omp/agent/AGENTS.md"
 }
 
+# agy (Antigravity CLI) reads global rules from ~/.gemini/config/AGENTS.md and
+# finds skills through skills.json, which points at ~/.agents/skills
+install_agy() {
+    echo "Installing agy config..."
+    link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
+    link "$DOTFILES/shared/agy/skills.json" "$HOME/.gemini/config/skills.json"
+}
+
 install_plannotator() {
     echo "Installing Plannotator config..."
     link "$DOTFILES/shared/plannotator/config.json" "$HOME/.plannotator/config.json"
@@ -144,9 +154,10 @@ if $DO_CLAUDE; then install_claude; fi
 if $DO_CODEX; then install_codex; fi
 if $DO_PI; then install_pi; fi
 if $DO_OMP; then install_omp; fi
+if $DO_AGY; then install_agy; fi
 if $DO_PLANNOTATOR; then install_plannotator; fi
-# Codex, Pi, and Oh My Pi all read ~/.agents/skills
-if $DO_CODEX || $DO_PI || $DO_OMP; then link_skills "$HOME/.agents/skills"; fi
+# Codex, Pi, Oh My Pi and agy all read ~/.agents/skills
+if $DO_CODEX || $DO_PI || $DO_OMP || $DO_AGY; then link_skills "$HOME/.agents/skills"; fi
 if $DO_DOTFILES; then install_dotfiles; fi
 
 echo "Done!"

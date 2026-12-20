@@ -1,7 +1,7 @@
 # dotfiles
 
 Configuration for the shell, terminal, Neovim, and AI coding agents (Claude Code,
-Codex, Pi, Oh My Pi) on macOS, Omarchy, and Ubuntu. `install.sh` links each file
+Codex, Pi, Oh My Pi, agy) on macOS, Omarchy, and Ubuntu. `install.sh` links each file
 from this repo into place. Where a real file or folder already exists, it renames
 that one with a `.backup` suffix first. It installs no software: [Tools](#tools)
 lists what each machine needs and where to get it.
@@ -14,6 +14,7 @@ git clone https://github.com/maedmatt/dotfiles.git ~/dotfiles && cd ~/dotfiles
 ./install.sh --codex       # symlink Codex rules, prompts, skills, and optional local config
 ./install.sh --pi          # symlink Pi config, extensions, theme, rules, and skills
 ./install.sh --omp         # symlink Oh My Pi settings, rules, and skills
+./install.sh --agy         # symlink agy (Antigravity CLI) rules and skills
 ./install.sh --all         # everything above
 ./install.sh --plannotator # optional: symlink Plannotator config (not included in --all)
 ```
@@ -77,6 +78,7 @@ Agents:
 | [Claude Code](https://code.claude.com/docs/en/setup) | `--claude` |
 | [bun](https://bun.sh/docs/installation) | The Claude Code status line (`bunx ccstatusline`) |
 | [Codex](https://github.com/openai/codex) | `--codex`, and the `codex-image-gen` skill |
+| agy (Antigravity CLI) | `--agy` |
 | [Pi](https://pi.dev) | `--pi`. Needs Node.js 22.19 or newer. Install Pi first: `--pi` installs the extension packages with npm. Pi's installer adds its own Node.js, which `linux/bashrc` puts on PATH. |
 | [Plannotator](https://plannotator.ai) | Optional per-machine plan review (not enabled by default; `--plannotator` links `shared/plannotator/config.json`, see [Skills](#skills)) |
 
@@ -169,6 +171,7 @@ shared/
 ├── codex/          # openai codex (AGENTS.md, prompts, optional ignored config.toml)
 ├── pi/             # pi settings, extensions, and themes
 ├── omp/            # oh my pi settings (shared rules and skills linked at install)
+├── agy/            # agy skills.json (points agy at ~/.agents/skills)
 └── skills/         # shared skills for all AI agents
 macos/              # zshrc, ghostty, Karabiner-Elements
 linux/              # bashrc, ghostty, hypr (Omarchy key bindings)
@@ -176,11 +179,14 @@ linux/              # bashrc, ghostty, hypr (Omarchy key bindings)
 
 ## Agent rules
 
-All four agents load one shared rule file in every session:
+All five agents load one shared rule file in every session:
 - `shared/claude/CLAUDE.md` is the cross-project base
 - `shared/codex/AGENTS.md` is a symlink to the same file
 - `~/.pi/agent/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
 - `~/.omp/agent/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
+- `~/.gemini/config/AGENTS.md` symlinks to `shared/codex/AGENTS.md`; agy loads
+  it as a global rule (it does not read `~/.agents/`, and Gemini CLI reads
+  `~/.gemini/GEMINI.md` instead, so the two do not mix)
 
 Task-specific rules, such as commit message style, are skills in
 `shared/skills/`. An agent loads a skill when the task matches the
@@ -188,10 +194,12 @@ skill's description.
 
 ## Skills
 
-`shared/skills/` holds the skills shared across Claude Code, Codex, Pi, and Oh My
-Pi. The installer links each skill folder into two places:
+`shared/skills/` holds the skills shared across Claude Code, Codex, Pi, Oh My Pi,
+and agy. The installer links each skill folder into two places:
 
-- `~/.agents/skills/`, the Agent Skills user folder that Codex, Pi, and Oh My Pi read
+- `~/.agents/skills/`, the Agent Skills user folder that Codex, Pi, and Oh My Pi
+  read; agy reads it because `--agy` links `shared/agy/skills.json` to
+  `~/.gemini/config/skills.json`, which lists that folder
 - `~/.claude/skills/`, because Claude Code reads only its own folder
 
 Both folders are real directories on each machine, not links to the repo, so
