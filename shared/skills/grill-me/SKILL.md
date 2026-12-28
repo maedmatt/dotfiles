@@ -1,22 +1,22 @@
 ---
 name: grill-me
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: "Interview the user thoroughly about a plan, decision, or idea until every open branch is settled. Use when the user wants to stress-test their thinking or asks to be grilled."
 ---
 
-Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
+# Grill me
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+Interview the user until you reach a shared understanding. Treat the problem as a design tree where each settled decision unlocks the questions that depend on it.
 
-Each question should be formatted like so:
+Work through the tree in rounds. In each round, ask the full frontier of questions whose prerequisites are already known without guessing at unanswered choices. Number every question so the user can reply by citing the number, put your recommended answer with a short reason under each question, and wait for the user's answers before starting the next round.
 
+Format each question cleanly:
+
+```markdown
+1. **<question title>**
+   <concise question and concrete choices>
+   **Recommendation:** <your recommended option and why>
 ```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
 
-➡️ <your recommended answer>
-```
+Finding facts is your job, never the user's. When a question depends on a fact in the codebase or environment, check it directly or dispatch a subagent instead of asking the user. Do not block the entire round on a running lookup, ask the independent frontier questions now and save only the dependent ones for the next round.
 
-Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
-
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
-
-The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+Stop when every branch of the design tree is settled and nothing important remains assumed. Do not start implementing until the user confirms the shared understanding.

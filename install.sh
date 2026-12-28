@@ -19,6 +19,8 @@ DO_CODEX=false
 DO_PI=false
 DO_OMP=false
 DO_AGY=false
+DO_GROK=false
+DO_AMP=false
 DO_PLANNOTATOR=false
 DO_DOTFILES=false
 
@@ -33,8 +35,10 @@ for arg in "$@"; do
         --pi)          DO_PI=true ;;
         --omp)         DO_OMP=true ;;
         --agy)         DO_AGY=true ;;
+        --grok)        DO_GROK=true ;;
+        --amp)         DO_AMP=true ;;
         --plannotator) DO_PLANNOTATOR=true ;;
-        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_AGY=true; DO_DOTFILES=true ;;
+        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_AGY=true; DO_GROK=true; DO_AMP=true; DO_DOTFILES=true ;;
     esac
 done
 
@@ -121,6 +125,19 @@ install_agy() {
     link "$DOTFILES/shared/agy/skills.json" "$HOME/.gemini/config/skills.json"
 }
 
+# Grok CLI reads global rules from ~/.grok/AGENTS.md and skills from ~/.grok/skills
+install_grok() {
+    echo "Installing Grok config..."
+    link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.grok/AGENTS.md"
+    link_skills "$HOME/.grok/skills"
+}
+
+# Amp reads global rules from ~/.config/amp/AGENTS.md and skills from ~/.agents/skills
+install_amp() {
+    echo "Installing Amp config..."
+    link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.config/amp/AGENTS.md"
+}
+
 install_plannotator() {
     echo "Installing Plannotator config..."
     link "$DOTFILES/shared/plannotator/config.json" "$HOME/.plannotator/config.json"
@@ -155,9 +172,11 @@ if $DO_CODEX; then install_codex; fi
 if $DO_PI; then install_pi; fi
 if $DO_OMP; then install_omp; fi
 if $DO_AGY; then install_agy; fi
+if $DO_GROK; then install_grok; fi
+if $DO_AMP; then install_amp; fi
 if $DO_PLANNOTATOR; then install_plannotator; fi
-# Codex, Pi, Oh My Pi and agy all read ~/.agents/skills
-if $DO_CODEX || $DO_PI || $DO_OMP || $DO_AGY; then link_skills "$HOME/.agents/skills"; fi
+# Codex, Pi, Oh My Pi, agy, and Amp all read ~/.agents/skills
+if $DO_CODEX || $DO_PI || $DO_OMP || $DO_AGY || $DO_AMP; then link_skills "$HOME/.agents/skills"; fi
 if $DO_DOTFILES; then install_dotfiles; fi
 
 echo "Done!"

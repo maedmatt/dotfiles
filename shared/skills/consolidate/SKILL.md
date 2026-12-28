@@ -16,7 +16,7 @@ State in one sentence what the kept path is and what was exploration. If the cod
 
 List the leftovers and classify each as **product**, **tool still in use**, **spent experiment**, or **unknown**. Look in three places:
 
-- **In the repository:** one-off scripts, notebooks, experiment and cache folders, generated images and videos, stale notes, duplicate or long docs, dead code, unused options and flags, duplicate helpers, and functions above complexity 10 (the `cyclomatic-complexity` skill). Dead-code tools such as vulture or knip give candidates only: check each hit.
+- **In the repository:** one-off scripts, notebooks, experiment and cache folders, generated images and videos, stale notes, duplicate or long docs, dead code, unused options and flags, duplicate helpers, and functions above complexity 12 (the `cyclomatic-complexity` skill). Dead-code tools such as vulture or knip give candidates only, so check each hit.
 - **Around it:** worker branches and worktrees, agent reports in `~/.cache/agent-reports/`, idle Herdr panes and tabs, local servers and the ports they hold, scheduled wake-ups.
 - **On other machines:** cluster files and jobs, checkpoints, datasets, experiment-tracking runs, and Docker images and containers on shared machines. The `machines` skill says what you may touch there.
 
@@ -38,11 +38,11 @@ Show the inventory as a table, with the action you propose for each item, and de
 
 ## 5. Freeze behavior, in proportion
 
-Before moving or deleting code, record the output of the commands people actually run (stdout, stderr, exit code, output files) once, on real inputs, and run the test suite. If two runs differ, mask the noise (paths, timestamps, seeds). After each step, rerun only what that step touched; at the end, rerun everything once. Match the effort to the code: a small tool needs a handful of commands, not every combination of options. Never check robot or hardware code by moving hardware: check it dry, and report it as not yet run on the robot.
+Before moving or deleting code, record the output of the commands people actually run (stdout, stderr, exit code, output files) once, on real inputs, and run the test suite. If two runs differ, mask the noise (paths, timestamps, seeds). After each step, rerun only what that step touched, and at the end rerun everything once. Match the effort to the code, because a small tool needs a handful of commands rather than every combination of options. Never check robot or hardware code by moving hardware. Check it dry and report it as not yet run on the robot.
 
 ## 6. Cut, then simplify
 
-Delete spent experiments, abandoned variants, dead code, unused options, and stale docs. A script someone still runs moves to a clearly named place; one nobody runs goes. Then thin each entry point to a call or two into the module that owns the logic, merge duplicate helpers and pass-through layers, and split functions above complexity 10. Every output must match the frozen record: a difference is a bug in the cleanup, not a new baseline.
+Delete spent experiments, abandoned variants, dead code, unused options, and stale docs. A script someone still runs moves to a clearly named place, and one nobody runs goes. Now that the winning approach is known, rewrite messy exploratory code into the cleanest minimal implementation that reproduces the frozen outputs, thin each entry point to a call or two into the module that owns the logic, merge duplicate helpers and pass-through layers, and split functions above complexity 12. Every output must match the frozen record, because a difference is a bug in the cleanup rather than a new baseline.
 
 ## 7. Workers and quota
 
@@ -50,4 +50,4 @@ Split the work by module, one worker per module with fixed interfaces between th
 
 ## 8. Close and report
 
-Commit structure changes apart from behavior changes, following `/commits`, and push only when the user allows it. Report in the format defined in `../ketchup/SKILL.md`, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 10), and how behavior was checked.
+Commit structure changes apart from behavior changes, following `/commits`, and push only when the user allows it. Report in the format defined in `../ketchup/SKILL.md`, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 12), and how behavior was checked.

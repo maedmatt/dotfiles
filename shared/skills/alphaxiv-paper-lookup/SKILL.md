@@ -1,60 +1,30 @@
 ---
 name: alphaxiv-paper-lookup
-description: Look up any arxiv paper on alphaxiv.org to get a structured AI-generated overview. This is faster and more reliable than trying to read a raw PDF.
+description: "Look up any arXiv paper on alphaxiv.org to get a structured markdown overview instead of parsing a raw PDF. Use when the user shares an arXiv or alphaXiv URL, cites a paper ID, or asks to summarize or analyze a paper."
 ---
 
-# AlphaXiv Paper Lookup
+# alphaXiv paper lookup
 
-Look up any arxiv paper on alphaxiv.org to get a structured AI-generated overview. This is faster and more reliable than trying to read a raw PDF.
+Fetch a structured markdown overview of any arXiv paper from `alphaxiv.org` with no authentication required. If the user's message does not contain an arXiv URL, alphaXiv URL, or paper ID, ask for one before running any request.
 
-## When to Use
+## Step 1: extract the paper ID
 
-- User shares an arxiv URL (e.g. `arxiv.org/abs/2401.12345`)
-- User mentions a paper ID (e.g. `2401.12345`)
-- User asks you to explain, summarize, or analyze a research paper
-- User shares an alphaxiv URL (e.g. `alphaxiv.org/overview/2401.12345`)
+Parse the arXiv ID from the URL or string (for example `2401.12345` or `2401.12345v2` from `arxiv.org/abs/...`, `arxiv.org/pdf/...`, or `alphaxiv.org/overview/...`).
 
-## Workflow
-
-### Step 1: Extract the paper ID
-
-Parse the paper ID from whatever the user provides:
-
-| Input                                      | Paper ID       |
-| ------------------------------------------ | -------------- |
-| `https://arxiv.org/abs/2401.12345`         | `2401.12345`   |
-| `https://arxiv.org/pdf/2401.12345`         | `2401.12345`   |
-| `https://alphaxiv.org/overview/2401.12345` | `2401.12345`   |
-| `2401.12345v2`                             | `2401.12345v2` |
-| `2401.12345`                               | `2401.12345`   |
-
-### Step 2: Fetch the machine-readable report
+## Step 2: fetch the structured overview
 
 ```bash
-curl -s "https://www.alphaxiv.org/overview/{PAPER_ID}.md"
+curl -fsSL "https://www.alphaxiv.org/overview/{PAPER_ID}.md"
 ```
 
-This returns the intermediate machine-readable report — a structured, detailed analysis of the paper optimized for LLM consumption. One call, plain markdown, no JSON parsing.
+This endpoint returns a structured markdown analysis of the paper. If `curl` fails with 404, the overview has not been generated for that paper yet.
 
-If this returns 404, the report hasn't been generated for this paper yet.
+## Step 3: fetch full paper text only as a fallback
 
-### Step 3: If you need more detail, fetch the full paper text
-
-If the report doesn't contain the specific information the user is asking about (e.g. a particular equation, table, or section), fetch the full paper text:
+If the overview misses a specific equation, table, or section (or returns 404), fetch the full extracted paper markdown:
 
 ```bash
-curl -s "https://www.alphaxiv.org/abs/{PAPER_ID}.md"
+curl -fsSL "https://www.alphaxiv.org/abs/{PAPER_ID}.md"
 ```
 
-This returns the full extracted text of the paper as markdown. Only use this as a fallback — the report is usually sufficient.
-
-If this returns 404, the full text hasn't been processed yet. As a last resort, direct the user to the PDF at `https://arxiv.org/pdf/{PAPER_ID}`.
-
-## Error Handling
-
-- **404 on Step 2**: Report not generated for this paper.
-- **404 on Step 3**: Full text not yet extracted for this paper.
-
-## Notes
-
-- No authentication required — these are public endpoints.
+If this endpoint also returns 404, fall back to the PDF at `https://arxiv.org/pdf/{PAPER_ID}`.

@@ -1,39 +1,19 @@
 ---
 name: web-design-guidelines
-description: Review UI code for Web Interface Guidelines compliance. Use when asked to "review my UI", "check accessibility", "audit design", "review UX", or "check my site against best practices".
+description: "Review UI code for Web Interface Guidelines compliance. Use when asked to review a UI, check accessibility, audit design, review UX, or check a site against web best practices."
 metadata:
   author: vercel
   version: "1.0.0"
   argument-hint: <file-or-pattern>
 ---
 
-# Web Interface Guidelines
+# Web interface guidelines
 
-Review files for compliance with Web Interface Guidelines.
+Review UI files against Vercel's Web Interface Guidelines.
 
-## How It Works
+## Workflow
 
-1. Fetch the latest guidelines from the source URL below
-2. Read the specified files (or prompt user for files/pattern)
-3. Check against all rules in the fetched guidelines
-4. Output findings in the terse `file:line` format
-
-## Guidelines Source
-
-Fetch fresh guidelines before each review:
-
-```
-https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md
-```
-
-Use WebFetch to retrieve the latest rules. The fetched content contains all the rules and output format instructions.
-
-## Usage
-
-When a user provides a file or pattern argument:
-1. Fetch guidelines from the source URL above
-2. Read the specified files
-3. Apply all rules from the fetched guidelines
-4. Output findings using the format specified in the guidelines
-
-If no files specified, ask the user which files to review.
+1. If no target UI files or glob patterns were specified, stop and ask the user which files to review before fetching anything.
+2. Fetch the latest rules before each review from `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md` using your web fetch tool or `curl -fsSL`. If the fetch fails, stop and report the error instead of guessing the rules.
+3. Read the target files and check them against every rule in the fetched guidelines.
+4. Report findings in the terse `file:line` format specified by the guidelines.
