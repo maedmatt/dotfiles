@@ -8,10 +8,6 @@
     "pr": ""
   },
   "permissions": {
-    "allow": [
-      "Read",
-      "Grep"
-    ],
     "defaultMode": "auto"
   },
   "model": "opus",
