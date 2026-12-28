@@ -1,7 +1,7 @@
 # dotfiles
 
 Configuration for the shell, terminal, Neovim, and AI coding agents (Claude Code,
-Codex, Pi, Oh My Pi, agy) on macOS, Omarchy, and Ubuntu. `install.sh` links each file
+Codex, Pi, Oh My Pi, agy, Grok, Amp) on macOS, Omarchy, and Ubuntu. `install.sh` links each file
 from this repo into place. Where a real file or folder already exists, it renames
 that one with a `.backup` suffix first. It installs no software: [Tools](#tools)
 lists what each machine needs and where to get it.
@@ -15,6 +15,8 @@ git clone https://github.com/maedmatt/dotfiles.git ~/dotfiles && cd ~/dotfiles
 ./install.sh --pi          # symlink Pi config, extensions, theme, rules, and skills
 ./install.sh --omp         # symlink Oh My Pi settings, rules, and skills
 ./install.sh --agy         # symlink agy (Antigravity CLI) rules and skills
+./install.sh --grok        # symlink Grok CLI rules and skills
+./install.sh --amp         # symlink Amp rules and skills
 ./install.sh --all         # everything above
 ./install.sh --plannotator # optional: symlink Plannotator config (not included in --all)
 ```
@@ -64,6 +66,10 @@ Development:
 | Tool | What needs it |
 |---|---|
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python projects, and installing Python tools |
+| [ruff](https://docs.astral.sh/ruff/) | Python formatting, linting, and complexity checks (`uv tool install ruff`) |
+| [ty](https://docs.astral.sh/ty/) | Python type checking (`uv tool install ty`) |
+| [vulture](https://github.com/jendrikseipp/vulture) | Dead-code candidates for `/consolidate` (`uv tool install vulture`) |
+| [shellcheck](https://www.shellcheck.net/) | Shell script linting (`install.sh` and hooks) |
 | Python 3 with the `venv` module | Neovim's Mason, which installs the basedpyright language server into a virtual environment |
 | [gh](https://github.com/cli/cli) | GitHub from the shell; agents use it |
 | [jq](https://jqlang.org/download/) | JSON in the shell; agents use it |
@@ -77,8 +83,10 @@ Agents:
 | [Oh My Pi](https://github.com/can1357/oh-my-pi) | `--omp` |
 | [Claude Code](https://code.claude.com/docs/en/setup) | `--claude` |
 | [bun](https://bun.sh/docs/installation) | The Claude Code status line (`bunx ccstatusline`) |
-| [Codex](https://github.com/openai/codex) | `--codex`, and the `codex-image-gen` skill |
+| [Codex](https://github.com/openai/codex) | `--codex` |
 | agy (Antigravity CLI) | `--agy` |
+| [Grok CLI](https://grok.com) | `--grok` |
+| [Amp](https://ampcode.com) | `--amp` |
 | [Pi](https://pi.dev) | `--pi`. Needs Node.js 22.19 or newer. Install Pi first: `--pi` installs the extension packages with npm. Pi's installer adds its own Node.js, which `linux/bashrc` puts on PATH. |
 | [Plannotator](https://plannotator.ai) | Optional per-machine plan review (not enabled by default; `--plannotator` links `shared/plannotator/config.json`, see [Skills](#skills)) |
 
@@ -179,14 +187,15 @@ linux/              # bashrc, ghostty, hypr (Omarchy key bindings)
 
 ## Agent rules
 
-All five agents load one shared rule file in every session:
+All seven agents load one shared rule file in every session:
 - `shared/claude/CLAUDE.md` is the cross-project base
 - `shared/codex/AGENTS.md` is a symlink to the same file
 - `~/.pi/agent/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
 - `~/.omp/agent/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
-- `~/.gemini/config/AGENTS.md` symlinks to `shared/codex/AGENTS.md`; agy loads
-  it as a global rule (it does not read `~/.agents/`, and Gemini CLI reads
-  `~/.gemini/GEMINI.md` instead, so the two do not mix)
+- `~/.gemini/config/AGENTS.md` symlinks to `shared/codex/AGENTS.md` (agy loads it
+  as a global rule without mixing with Gemini CLI's `~/.gemini/GEMINI.md`)
+- `~/.grok/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
+- `~/.config/amp/AGENTS.md` symlinks to `shared/codex/AGENTS.md`
 
 Task-specific rules, such as commit message style, are skills in
 `shared/skills/`. An agent loads a skill when the task matches the
@@ -195,12 +204,12 @@ skill's description.
 ## Skills
 
 `shared/skills/` holds the skills shared across Claude Code, Codex, Pi, Oh My Pi,
-and agy. The installer links each skill folder into two places:
+agy, Grok, and Amp. The installer links each skill folder into three places:
 
-- `~/.agents/skills/`, the Agent Skills user folder that Codex, Pi, and Oh My Pi
-  read; agy reads it because `--agy` links `shared/agy/skills.json` to
-  `~/.gemini/config/skills.json`, which lists that folder
+- `~/.agents/skills/`, the Agent Skills user folder that Codex, Pi, Oh My Pi,
+  Amp, and agy read (via `shared/agy/skills.json`)
 - `~/.claude/skills/`, because Claude Code reads only its own folder
+- `~/.grok/skills/`, because Grok does not read `~/.agents/skills/`
 
 Both folders are real directories on each machine, not links to the repo, so
 tools that install skills into them write to the machine instead of into
