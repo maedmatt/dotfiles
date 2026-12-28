@@ -27,7 +27,7 @@ Read `git status` and `git log` first: uncommitted changes, branches, and pushed
 - **Structure only.** A behavior change, even a fix noticed on the way, goes in its own commit, labelled as such.
 - **In a fork, clean only this project's additions.** Leave upstream code as it is, so later merges from upstream stay easy.
 - **Findings first, then the code.** Before deleting a spent experiment, write its result in the project's notes, decision log, or research log, with the numbers and where they came from. Git keeps the code.
-- **Docs:** the README says only what is validated and current. Keep each doc short enough that an outsider reads it in one go, and check it with `/unslop`.
+- **Docs:** the README says only what is validated and current. Keep each doc short enough that an outsider reads it in one go, and apply the `technical-writing` skill.
 - **Not yours, not without asking:** other agents' uncommitted work, other branches, pushed history, other users' files.
 - **Small steps.** If a change cascades, revert it, note what it needs first, and do that first.
 - **Don't over-clean.** A few deeper modules with small interfaces beat many tiny pass-through functions.
@@ -50,4 +50,4 @@ Split the work by module, one worker per module with fixed interfaces between th
 
 ## 8. Close and report
 
-Commit structure changes apart from behavior changes, following `/commits`, and push only when the user allows it. Report in the `ketchup` format, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 10), and how behavior was checked.
+Commit structure changes apart from behavior changes, following `/commits`, and push only when the user allows it. Report in the format defined in `../ketchup/SKILL.md`, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 10), and how behavior was checked.
