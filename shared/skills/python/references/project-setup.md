@@ -49,40 +49,8 @@ dev = [
 
 [tool.ruff]
 src = ["src"]
-target-version = "py311"
-line-length = 88
-indent-width = 2
-
-[tool.ruff.lint]
-select = [
-  "E",
-  "F",
-  "W",
-  "I",
-  "UP",
-  "B",
-  "SIM",
-  "RUF",
-  "N",
-  "PIE",
-  "PT",
-  "C4",
-  "TC",
-  "C901",
-  "PGH003",
-  "PGH004",
-  "PLC0415",
-]
-ignore = [
-  "E501", # handled by ruff format
-  "N806", # uppercase math variables inside functions (X, A, T)
-]
-
-[tool.ruff.lint.mccabe]
-max-complexity = 12
-
-[tool.ruff.format]
-indent-style = "space"
+# Copy remaining Ruff settings from ~/.config/ruff/ruff.toml so CI and other
+# machines reproduce the same rules without depending on user dotfiles.
 
 [tool.ty.src]
 include = ["src", "tests"]
@@ -95,7 +63,7 @@ markers = [
 addopts = "--strict-markers"
 ```
 
-What the key settings enforce:
+For repositories, embed the active settings from `~/.config/ruff/ruff.toml` under `[tool.ruff]` (adding `src = ["src"]`) so GitHub Actions, cloud sessions, and collaborators run identical checks without needing your home-directory config. If `~/.config/ruff/ruff.toml` is absent on the machine, fall back to 2-space indentation, 88 columns, `C901` (`max-complexity = 12`), `PGH003`, `PGH004`, `PLC0415`, and `TC`. Key defaults:
 
 - `indent-width = 2` and `line-length = 88`: compact formatting that stays readable inside split terminal panes.
 - `C901` (`max-complexity = 12`): catches overly branchy functions without firing on ordinary 8 to 10 branch helpers.
@@ -106,7 +74,7 @@ What the key settings enforce:
 
 ## Standalone scripts (PEP 723)
 
-For single-file scripts outside a package, embed dependencies inline so `uv run script.py` executes cleanly in an isolated environment:
+For single-file scripts or scratch folders outside a repository, skip adding a local `ruff.toml` (Ruff automatically picks up `~/.config/ruff/ruff.toml`) and embed dependencies inline so `uv run script.py` executes cleanly in an isolated environment:
 
 ```python
 # /// script
