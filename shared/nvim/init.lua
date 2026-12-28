@@ -237,11 +237,17 @@ api.nvim_create_autocmd("TermClose", {
   end,
 })
 
--- Spell check for prose
+-- Spell check for prose (add extra languages only when their word lists exist)
 api.nvim_create_autocmd("FileType", {
   pattern = { "tex", "markdown", "text" },
   callback = function()
+    local langs = { "en_us" }
+    for _, lang in ipairs({ "it", "fr" }) do
+      if #vim.api.nvim_get_runtime_file("spell/" .. lang .. ".*.spl", false) > 0 then
+        langs[#langs + 1] = lang
+      end
+    end
+    vim.opt_local.spelllang = langs
     vim.opt_local.spell = true
-    vim.opt_local.spelllang = "en_us,it,fr"
   end,
 })

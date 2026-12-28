@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 DOTFILES="$HOME/dotfiles"
 
@@ -13,7 +13,33 @@ else
     SHELL_TARGET="$HOME/.bashrc"
 fi
 
-# Parse flags
+usage() {
+    cat <<'EOF'
+Usage: ./install.sh [OPTIONS]
+
+Without target flags, links only the core dotfiles (shell, terminal, Neovim,
+tmux, yazi, ruff, herdr, btop, and platform bindings).
+
+Targets:
+  --dotfiles     Link core shell, editor, and terminal dotfiles
+  --claude       Link Claude Code rules, commands, skills, settings, statusline
+  --codex        Link Codex rules, prompts, skills, and optional local config
+  --pi           Link Pi config, extensions, themes, rules, and skills
+  --omp          Link Oh My Pi config, rules, and skills
+  --agy          Link agy (Antigravity CLI) rules and skills
+  --grok         Link Grok CLI rules and skills
+  --amp          Link Amp rules and skills
+  --agents       Link all seven AI coding agents above
+  --all          Link core dotfiles and all seven agents
+  --plannotator  Link optional Plannotator config (not included in --all)
+
+Modes:
+  --dry-run      Print actions without changing files or symlinks
+  --check        Audit managed symlinks and list missing CLI tools
+  -h, --help     Show this help message
+EOF
+}
+
 DO_CLAUDE=false
 DO_CODEX=false
 DO_PI=false
@@ -23,57 +49,98 @@ DO_GROK=false
 DO_AMP=false
 DO_PLANNOTATOR=false
 DO_DOTFILES=false
-
-if [[ $# -eq 0 ]]; then
-    DO_DOTFILES=true
-fi
+DO_CHECK=false
+DRY_RUN=false
+HAS_TARGET=false
 
 for arg in "$@"; do
-    case $arg in
-        --claude)      DO_CLAUDE=true ;;
-        --codex)       DO_CODEX=true ;;
-        --pi)          DO_PI=true ;;
-        --omp)         DO_OMP=true ;;
-        --agy)         DO_AGY=true ;;
-        --grok)        DO_GROK=true ;;
-        --amp)         DO_AMP=true ;;
-        --plannotator) DO_PLANNOTATOR=true ;;
-        --all)         DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true; DO_AGY=true; DO_GROK=true; DO_AMP=true; DO_DOTFILES=true ;;
+    case "$arg" in
+        --dotfiles)    DO_DOTFILES=true; HAS_TARGET=true ;;
+        --claude)      DO_CLAUDE=true; HAS_TARGET=true ;;
+        --codex)       DO_CODEX=true; HAS_TARGET=true ;;
+        --pi)          DO_PI=true; HAS_TARGET=true ;;
+        --omp)         DO_OMP=true; HAS_TARGET=true ;;
+        --agy)         DO_AGY=true; HAS_TARGET=true ;;
+        --grok)        DO_GROK=true; HAS_TARGET=true ;;
+        --amp)         DO_AMP=true; HAS_TARGET=true ;;
+        --agents)
+            DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true
+            DO_AGY=true; DO_GROK=true; DO_AMP=true; HAS_TARGET=true
+            ;;
+        --all)
+            DO_CLAUDE=true; DO_CODEX=true; DO_PI=true; DO_OMP=true
+            DO_AGY=true; DO_GROK=true; DO_AMP=true; DO_DOTFILES=true
+            HAS_TARGET=true
+            ;;
+        --plannotator) DO_PLANNOTATOR=true; HAS_TARGET=true ;;
+        --dry-run)     DRY_RUN=true ;;
+        --check)       DO_CHECK=true ;;
+        -h|--help)     usage; exit 0 ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            usage >&2
+            exit 2
+            ;;
     esac
 done
 
+if ! $HAS_TARGET && ! $DO_CHECK; then
+    DO_DOTFILES=true
+fi
+
 link() {
-    if [ -e "$2" ] && [ ! -L "$2" ]; then
-        mv "$2" "$2.backup"
-        echo "Backed up $2"
+    local src="$1"
+    local dst="$2"
+    if $DRY_RUN; then
+        echo "[dry-run] $dst -> $src"
+        return 0
     fi
-    mkdir -p "$(dirname "$2")"
-    ln -sfn "$1" "$2"
-    echo "$2 → $1"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        mv "$dst" "$dst.backup"
+        echo "Backed up $dst"
+    fi
+    mkdir -p "$(dirname "$dst")"
+    ln -sfn "$src" "$dst"
+    echo "$dst -> $src"
+}
+
+# Remove broken symlinks in $1 whose targets point under $2.
+prune_links() {
+    local dir="$1"
+    local prefix="$2"
+    [ -d "$dir" ] || return 0
+    shopt -s nullglob
+    for entry in "$dir"/*; do
+        if [ -L "$entry" ] && [ ! -e "$entry" ] && [[ "$(readlink "$entry")" == "$prefix"* ]]; then
+            if $DRY_RUN; then
+                echo "[dry-run] remove stale $entry"
+            else
+                rm "$entry"
+                echo "Removed stale $entry"
+            fi
+        fi
+    done
+    shopt -u nullglob
 }
 
 # Agent skill folders are real local folders with one link per skill in
-# shared/skills. Tools that write into them (Claude Code's claude.ai sync,
-# hf skills add, Omarchy, Codex system skills) then stay out of the repo.
+# shared/skills, so external tools (claude.ai sync, hf skills add, Omarchy)
+# write to the machine instead of into this repository.
 link_skills() {
+    local target_dir="$1"
+    shopt -s nullglob
     for skill in "$DOTFILES/shared/skills/"*/; do
         [ -f "$skill/SKILL.md" ] || continue
-        link "${skill%/}" "$1/$(basename "$skill")"
+        link "${skill%/}" "$target_dir/$(basename "$skill")"
     done
-    # Drop links to skills deleted from shared/skills
-    for entry in "$1"/*; do
-        if [ -L "$entry" ] && [ ! -e "$entry" ] && [[ "$(readlink "$entry")" == "$DOTFILES/shared/skills/"* ]]; then
-            rm "$entry"
-            echo "Removed stale $entry"
-        fi
-    done
+    shopt -u nullglob
+    prune_links "$target_dir" "$DOTFILES/shared/skills/"
 }
 
 install_claude() {
     echo "Installing Claude Code config..."
     link "$DOTFILES/shared/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
     link "$DOTFILES/shared/claude/commands" "$HOME/.claude/commands"
-    # Claude Code is the only agent that does not read ~/.agents/skills
     link_skills "$HOME/.claude/skills"
     link "$DOTFILES/shared/claude/settings.json" "$HOME/.claude/settings.json"
     link "$DOTFILES/shared/ccstatusline" "$HOME/.config/ccstatusline"
@@ -96,19 +163,27 @@ install_pi() {
     link "$DOTFILES/shared/pi/cloak.json" "$HOME/.pi/agent/cloak.json"
     # Single-file extensions and package directories are both linked; package
     # deps live in shared/pi/node_modules (gitignored), never symlinked.
+    shopt -s nullglob
     for extension in "$DOTFILES/shared/pi/extensions/"*.ts "$DOTFILES/shared/pi/extensions/"*/; do
-        [ -e "$extension" ] || continue
         link "${extension%/}" "$HOME/.pi/agent/extensions/$(basename "$extension")"
     done
+    prune_links "$HOME/.pi/agent/extensions" "$DOTFILES/shared/pi/extensions/"
     for theme in "$DOTFILES/shared/pi/themes/"*.json; do
-        [ -e "$theme" ] || continue
         link "$theme" "$HOME/.pi/agent/themes/$(basename "$theme")"
     done
-    if ! command -v npm &> /dev/null; then
+    prune_links "$HOME/.pi/agent/themes" "$DOTFILES/shared/pi/themes/"
+    shopt -u nullglob
+    if $DRY_RUN; then
+        echo "[dry-run] sync Pi extension dependencies in $DOTFILES/shared/pi"
+        return 0
+    fi
+    if ! command -v npm >/dev/null 2>&1; then
         echo "npm not found: Pi extension dependencies were not installed"
         return 1
     fi
-    (cd "$DOTFILES/shared/pi" && npm install --omit=dev --legacy-peer-deps --silent)
+    if [ ! -d "$DOTFILES/shared/pi/node_modules" ] || [ "$DOTFILES/shared/pi/package-lock.json" -nt "$DOTFILES/shared/pi/node_modules" ]; then
+        (cd "$DOTFILES/shared/pi" && npm ci --omit=dev --legacy-peer-deps --silent)
+    fi
 }
 
 install_omp() {
@@ -117,22 +192,18 @@ install_omp() {
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.omp/agent/AGENTS.md"
 }
 
-# agy (Antigravity CLI) reads global rules from ~/.gemini/config/AGENTS.md and
-# finds skills through skills.json, which points at ~/.agents/skills
 install_agy() {
     echo "Installing agy config..."
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
     link "$DOTFILES/shared/agy/skills.json" "$HOME/.gemini/config/skills.json"
 }
 
-# Grok CLI reads global rules from ~/.grok/AGENTS.md and skills from ~/.grok/skills
 install_grok() {
     echo "Installing Grok config..."
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.grok/AGENTS.md"
     link_skills "$HOME/.grok/skills"
 }
 
-# Amp reads global rules from ~/.config/amp/AGENTS.md and skills from ~/.agents/skills
 install_amp() {
     echo "Installing Amp config..."
     link "$DOTFILES/shared/codex/AGENTS.md" "$HOME/.config/amp/AGENTS.md"
@@ -145,26 +216,54 @@ install_plannotator() {
 
 install_dotfiles() {
     echo "Installing dotfiles..."
-    # Shared
     link "$DOTFILES/shared/tmux.conf" "$HOME/.tmux.conf"
     link "$DOTFILES/shared/nvim" "$HOME/.config/nvim"
     link "$DOTFILES/shared/yazi" "$HOME/.config/yazi"
     link "$DOTFILES/shared/ruff/ruff.toml" "$HOME/.config/ruff/ruff.toml"
-    # Omarchy owns btop (theme follows the system theme)
+    # Omarchy owns btop and ghostty so they follow the active Omarchy theme.
     [ -d /usr/share/omarchy ] || link "$DOTFILES/shared/btop/btop.conf" "$HOME/.config/btop/btop.conf"
     link "$DOTFILES/shared/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-    # Platform-specific
-    # Omarchy owns ghostty (dynamic theme, font)
     [ -d /usr/share/omarchy ] || link "$DOTFILES/$PLATFORM/ghostty" "$HOME/.config/ghostty"
     link "$DOTFILES/$PLATFORM/$SHELL_RC" "$SHELL_TARGET"
-    # Omarchy: key bindings shared by all Omarchy machines; each machine's
-    # ~/.config/hypr/bindings.lua loads them (see README)
     if [ -d /usr/share/omarchy ]; then
         link "$DOTFILES/linux/hypr/bindings.lua" "$HOME/.config/hypr/shared-bindings.lua"
     fi
     if [[ "$PLATFORM" == "macos" ]]; then
         link "$DOTFILES/macos/karabiner/karabiner.json" "$HOME/.config/karabiner/karabiner.json"
     fi
+}
+
+check_setup() {
+    local broken=0
+    echo "Checking managed symlinks..."
+    for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.grok/skills" "$HOME/.pi/agent/extensions"; do
+        [ -d "$dir" ] || continue
+        shopt -s nullglob
+        for entry in "$dir"/*; do
+            if [ -L "$entry" ] && [ ! -e "$entry" ]; then
+                echo "BROKEN: $entry -> $(readlink "$entry")"
+                broken=$((broken + 1))
+            fi
+        done
+        shopt -u nullglob
+    done
+    if [ "$broken" -eq 0 ]; then
+        echo "All checked symlinks resolve cleanly."
+    fi
+
+    echo "Checking core CLI tools..."
+    local missing=()
+    for tool in nvim rg fd fzf jq gh uv ruff ty shellcheck; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            missing+=("$tool")
+        fi
+    done
+    if [ "${#missing[@]}" -eq 0 ]; then
+        echo "All core CLI tools are on PATH."
+    else
+        echo "Missing CLI tools: ${missing[*]}"
+    fi
+    [ "$broken" -eq 0 ]
 }
 
 if $DO_CLAUDE; then install_claude; fi
@@ -175,8 +274,9 @@ if $DO_AGY; then install_agy; fi
 if $DO_GROK; then install_grok; fi
 if $DO_AMP; then install_amp; fi
 if $DO_PLANNOTATOR; then install_plannotator; fi
-# Codex, Pi, Oh My Pi, agy, and Amp all read ~/.agents/skills
+# Codex, Pi, Oh My Pi, agy, and Amp all read ~/.agents/skills.
 if $DO_CODEX || $DO_PI || $DO_OMP || $DO_AGY || $DO_AMP; then link_skills "$HOME/.agents/skills"; fi
 if $DO_DOTFILES; then install_dotfiles; fi
+if $DO_CHECK; then check_setup; fi
 
 echo "Done!"
