@@ -1,10 +1,10 @@
 # Project setup
 
-The tool setup for a Python project. Use it when you start a Python project, or when an existing project has no formatter, linter, or type checker configured. If the project already configures a tool, keep its configuration.
+Default toolchain setup for a Python project. Apply it automatically when scaffolding a new Python project. In an existing repository that lacks a formatter, linter, or type checker, propose adding this setup and ask the user once before changing project tooling.
 
 ## Layout
 
-```
+```text
 <project>/
   pyproject.toml
   uv.lock
@@ -12,13 +12,13 @@ The tool setup for a Python project. Use it when you start a Python project, or 
   .pre-commit-config.yaml
   Makefile
   README.md
-  src/<package>/      # all importable code
+  src/<package>/      # importable package code
   tests/              # test_<module>.py files and conftest.py
 ```
 
-- The package lives under `src/`, and tests live in a top-level `tests/` folder outside the package.
-- Runnable entry points are modules in `src/<package>/scripts/`, each with a `main()` function. Register the ones users call often under `[project.scripts]`.
-- uv manages the environment. Run everything through `uv run`, never through a bare `python` or `pip`.
+- Place importable code under `src/<package>/` and tests under top-level `tests/`.
+- Put runnable CLI entry points under `src/<package>/scripts/`, each parsing its config dataclass with `tyro.cli(...)` inside `main()` and calling an importable function. Register them as console script entry points under `[project.scripts]` so users and agents run `uv run <command>` (for example `uv run train`) instead of `uv run python path/to/script.py`.
+- Manage environments with `uv` and run all commands through `uv run` rather than bare `python` or `pip`.
 
 ## pyproject.toml
 
@@ -35,46 +35,85 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+train = "<package>.scripts.train:main"
+evaluate = "<package>.scripts.evaluate:main"
+
 [dependency-groups]
 dev = [
   "pre-commit",
-  "pyright",
   "pytest",
   "ruff",
   "ty",
 ]
 
 [tool.ruff]
-src = ["src"]  # Lets the import sorter recognize first-party imports.
+src = ["src"]
+target-version = "py311"
+line-length = 88
 indent-width = 2
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "B"]
-ignore = ["B011"]
+select = [
+  "E",
+  "F",
+  "W",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+  "N",
+  "PIE",
+  "PT",
+  "C4",
+  "TC",
+  "C901",
+  "PGH003",
+  "PGH004",
+  "PLC0415",
+]
+ignore = [
+  "E501", # handled by ruff format
+  "N806", # uppercase math variables inside functions (X, A, T)
+]
 
-[tool.pyright]
-pythonVersion = "3.11"
-venvPath = "."
-venv = ".venv"
-include = ["src"]
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.format]
+indent-style = "space"
 
 [tool.ty.src]
 include = ["src", "tests"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = [
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 addopts = "--strict-markers"
 ```
 
-What each setting does:
+What the key settings enforce:
 
-- `indent-width = 2`: code is indented with two spaces. The line length stays at the ruff default of 88 columns, and that limit applies to code, comments, and docstrings.
-- `select`: `E4`, `E7`, `E9` are the pycodestyle import, statement, and syntax errors; `F` is pyflakes (unused imports and names); `I` sorts imports; `B` is flake8-bugbear (likely bugs such as mutable default arguments).
-- `ignore = ["B011"]`: allows `assert False`.
-- `--strict-markers`: a misspelled pytest marker fails the run.
-- Set `pythonVersion` and `requires-python` to the same minimum version. Use syntax newer than that version nowhere in the code.
+- `indent-width = 2` and `line-length = 88`: compact formatting that stays readable inside split terminal panes.
+- `C901` (`max-complexity = 12`): catches overly branchy functions without firing on ordinary 8 to 10 branch helpers.
+- `PGH003`, `PGH004`, and `RUF` (`RUF100`): block bare `# type: ignore` and bare `# noqa` suppressions and flag unused `# noqa` comments.
+- `PLC0415` and `TC`: keep imports at top level and move type-only imports under `if TYPE_CHECKING:`.
+- `ty`: Astral's Rust type checker, checking both `src` and `tests` natively with `uv`.
+- `--strict-markers`: fails immediately on misspelled pytest markers.
+
+## Standalone scripts (PEP 723)
+
+For single-file scripts outside a package, embed dependencies inline so `uv run script.py` executes cleanly in an isolated environment:
+
+```python
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["tyro", "torch"]
+# ///
+```
 
 ## Pre-commit
 
@@ -82,15 +121,15 @@ What each setting does:
 
 ```yaml
 repos:
-- repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.14.14
-  hooks:
-    - id: ruff-check
-      args: [ --fix ]
-    - id: ruff-format
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
 ```
 
-Install the hook once with `uv run pre-commit install`.
+Install once with `uv run pre-commit install`.
 
 ## Makefile
 
@@ -100,13 +139,17 @@ format:
 	uv run ruff format
 	uv run ruff check --fix
 
+.PHONY: lint
+lint:
+	uv run ruff format --check
+	uv run ruff check
+
 .PHONY: type
 type:
 	uv run ty check
-	uv run pyright
 
 .PHONY: check
-check: format type
+check: lint type
 
 .PHONY: test
 test:
@@ -120,17 +163,16 @@ test-fast:
 test-all: check test
 ```
 
-`make check` runs before every commit. `make test-all` runs before every pull request.
+Run `make format` while editing, `make check` before committing, and `make test-all` before opening a pull request.
 
 ## Continuous integration
 
-Run three separate jobs on each push and pull request: ruff (`ruff check --diff` and `ruff format --diff`), pytest, and pyright. A pull request that fails type checking is not merged.
+Run three separate jobs on every push and pull request: `ruff format --check` plus `ruff check`, `ty check`, and `pytest`. Do not merge a pull request that fails linting or type checking.
 
-## Lines for the project rule file
+## Lines for the project AGENTS.md
 
-Put the commands above into the project's `AGENTS.md` or `CLAUDE.md`, so that every agent runs them. State these four rules there as well:
+Include these exact rules in the project's `AGENTS.md` (and symlink `CLAUDE.md -> AGENTS.md`):
 
-- Always use `uv run`, not `python`.
-- Run `make check` before committing. Do not commit code that fails type checking.
-- The line length limit is 88 columns for code, comments, and docstrings.
-- Avoid imports inside functions unless they are strictly necessary, for example to break a circular import.
+- Run all Python commands through `uv run`, never bare `python`.
+- Run `make check` before committing. Do not commit code that fails `ruff` or `ty`.
+- Do not silence `ruff` or `ty` with bare `# noqa`, `# type: ignore`, or `Any`.

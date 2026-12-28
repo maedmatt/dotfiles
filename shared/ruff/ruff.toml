@@ -1,22 +1,35 @@
 target-version = "py311"
 line-length = 88
+indent-width = 2
 
 [lint]
 select = [
-    "E", "F", "W",   # pycodestyle + pyflakes (real errors)
-    "I",              # import sorting
-    "UP",             # pyupgrade (modern Python idioms)
-    "B",              # bugbear (likely bugs)
-    "SIM",            # simplify (unnecessary complexity)
-    "RUF",            # ruff-specific rules
-    "N",              # naming conventions (camelCase, UPPER_CASE, etc.)
-    "PIE",            # misc lint (unnecessary pass, range(0, x), etc.)
-    "PT",             # pytest style (consistent test patterns)
-    "C4",             # comprehension style (unnecessary list() calls)
-    "TCH",            # type-checking imports (move type-only imports to TYPE_CHECKING)
+  "E",       # pycodestyle errors
+  "F",       # pyflakes (undefined names, unused imports)
+  "W",       # pycodestyle warnings
+  "I",       # import sorting
+  "UP",      # pyupgrade (modern Python typing and syntax)
+  "B",       # flake8-bugbear (likely bugs and stacklevel)
+  "SIM",     # flake8-simplify
+  "RUF",     # ruff-specific rules (includes RUF100 unused noqa)
+  "N",       # pep8-naming
+  "PIE",     # flake8-pie
+  "PT",      # flake8-pytest-style
+  "C4",      # flake8-comprehensions
+  "TC",      # flake8-type-checking (move type-only imports to TYPE_CHECKING)
+  "C901",    # McCabe cyclomatic complexity
+  "PGH003",  # require specific error codes on type: ignore
+  "PGH004",  # require specific rule codes on noqa
+  "PLC0415", # keep imports at top level
 ]
 fixable = ["ALL"]
 ignore = [
-    "E501",     # line too long (formatter handles this)
-    "N806",     # variable in function should be lowercase (common in math: X, A, T)
+  "E501",    # line too long (handled by ruff format)
+  "N806",    # uppercase variable names in functions (common in math: X, A, T)
 ]
+
+[lint.mccabe]
+max-complexity = 12
+
+[format]
+indent-style = "space"

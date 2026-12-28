@@ -1,67 +1,45 @@
 ---
 name: cyclomatic-complexity
-description: Refactor code to reduce cyclomatic complexity so it stays readable and human-maintainable. Use when the user mentions complexity, deeply nested logic, spaghetti code, or god functions, or asks to check AI-generated code. After writing any nontrivial function with heavy branching, proactively measure and report hotspots, but refactor only when the user asks.
+description: "Refactor overly complex functions to keep code flat, readable, and maintainable. Use when Ruff flags a C901 complexity violation, or when the user asks to simplify, flatten, or audit complex, deeply nested, or god functions."
 ---
 
-# Cyclomatic Complexity
+# Cyclomatic complexity
 
-Purpose: AI-written code often works but branches like a jungle. This skill: measure complexity, refactor hotspots, keep code human-maintainable.
+Reduce genuine branching complexity without sacrificing clarity or gaming the metric. Do not interrupt ordinary feature work with unsolicited complexity reports unless the linter flags a violation or the user asks.
 
 ## Measure first
 
-CC = decision points + 1. Decision points: `if`, `else if`, `case`, loops, `catch`, ternary, `&&`, `||` in conditions.
+Project linter configuration wins when present. Otherwise use Ruff's McCabe threshold (`max-complexity = 12`):
 
-Project linter config wins. If eslintrc, radon config, or similar sets a complexity threshold, use that. No config: use defaults below.
+- Python: `uv run ruff check --select C901 <path>` (or `ruff check --select C901 <path>`).
+- JS and TS: `biome` or project `eslint` complexity rules when configured.
+- Other languages: count decision points plus 1 (`if`, `elif`, loops, `case`, `except`, boolean operators in conditions).
 
-Thresholds:
-- 1-5: fine, leave alone
-- 6-10: refactor only if you are changing the function anyway
-- 11-15: high, refactor it
-- 16 and up: too high, split it into smaller functions
+## When high complexity is justified
 
-Tools:
-- Python: in a uv project, `uv add --dev radon` once, then `uv run radon cc -s -a <path>`; outside one, `uvx radon cc -s -a <path>` (no install needed).
-- JS/TS: eslint `complexity` rule, when the project has an eslint config
-- Anything else: count manually, per function, show the count
+Do not split a function blindly just to satisfy a counter. A McCabe score above 12 is occasionally cleaner than artificial fragmentation in three narrow cases:
 
-## Refactor tactics, in order of preference
+- Flat dispatch or protocol routers (a single `match` statement mapping 10 or more command or message types to one-line handlers).
+- Flat sequential validation blocks (a `__post_init__` or boundary validator running independent depth-1 precondition checks).
+- Tight numerical or simulation inner loops where extracting tiny helpers harms readability or adds inner-loop call overhead.
 
-1. **Guard clauses.** Invert conditions, return early, kill nesting.
-2. **Extract function.** Each extracted piece gets a name that says what, not how. Names are documentation.
-3. **Lookup table / map** instead of if-else or switch chains.
-4. **Named predicates.** `if (isEligibleForRefund(order))` beats a 4-clause boolean soup.
-5. **Polymorphism / strategy** for switch-on-type — only when the same switch appears in 2+ places AND the types carry distinct state or several behaviors each. Otherwise a lookup table (#3) wins. Whenever #5 is considered, state in one line why dispatch does or doesn't beat the table here: the user is building intuition for this pattern.
-6. **Flatten loops.** Extract loop body, use continue instead of nested if.
+In those cases, keep the function flat and add a justified suppression with the rule code and reason (`# noqa: C901  # flat command dispatch table`). Never add a bare `# noqa`.
 
-## Hard rules
+## Refactor tactics (in order of preference)
 
-- Preserve behavior. Run tests before and after. No tests: say so, suggest adding, refactor conservatively.
-- Don't game the metric. A dense one-liner hiding 6 branches is worse than the honest if-chain it replaced. Complexity should move into well-named units, not disappear into cleverness.
-- Don't break public APIs or exported signatures without asking.
-- Small functions with clear names > few functions with comments explaining sections.
-- One responsibility per function. If the name needs "and", split.
+1. **Guard clauses and early returns.** Invert preconditions and exit early so the main path stays flat.
+2. **Extract named helpers.** Pull cohesive sub-tasks into small helpers whose names explain what they compute.
+3. **Lookup tables.** Replace repeated `if/elif` chains selecting a value or handler with a `dict` mapping.
+4. **Named predicates.** Replace multi-clause boolean conditions with a clear helper function.
+5. **Flatten loops.** Use `continue` or extract the loop body instead of nesting `if` blocks inside loops.
 
-## Workflow
+## Rules
 
-1. Measure all touched functions, rank by CC descending.
-2. Report hotspots with numbers before touching anything.
-3. Proactive mode (you just wrote branchy code, nobody asked for a refactor): stop after step 2 — report and wait.
-4. Refactor worst first, one function at a time.
-5. Re-measure. Show before/after table: function, CC before, CC after.
-6. Verify: tests pass, behavior unchanged, diff reviewable.
+- Preserve behavior and verify with tests before and after refactoring. If no tests cover the function, note that explicitly and refactor conservatively.
+- Never game the metric by cramming branches into unreadable nested ternaries or dense comprehensions.
+- Do not change public function signatures or exported APIs without asking.
+- Keep functions single-purpose (if a function's name needs "and", it usually wants two functions).
 
-## Output format
+## Output
 
-End every refactor with:
-
-```
-## Complexity report
-| Function | Before | After |
-|----------|--------|-------|
-| parseOrder | 14 | 4 |
-
-Extracted: validateHeader, resolveDiscount
-Behavior verified: <how>
-```
-
-Keep prose minimal. Numbers and diffs do the talking.
+After refactoring, report the touched functions with their before and after complexity counts (or confirm `ruff check --select C901` is clean), name any extracted helpers, and state how behavior was verified.

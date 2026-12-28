@@ -8,7 +8,7 @@ from example import RunningNormalizer, RunningNormalizerCfg, fit_normalizer
 @pytest.fixture
 def normalizer() -> RunningNormalizer:
   """Cumulative normalizer over three channels, without clamping."""
-  return RunningNormalizerCfg(dim=3, clip=None).build()
+  return RunningNormalizer(RunningNormalizerCfg(dim=3, clip=None))
 
 
 def _two_batches() -> tuple[torch.Tensor, torch.Tensor]:
@@ -42,14 +42,14 @@ def test_constant_channel_is_shifted_not_scaled(normalizer):
 
 
 def test_normalize_clamps_to_clip():
-  """Values further than ``clip`` standard deviations from the mean are clamped."""
-  normalizer = RunningNormalizerCfg(dim=1, clip=2.0).build()
+  """Values further than clip standard deviations from the mean are clamped."""
+  normalizer = RunningNormalizer(RunningNormalizerCfg(dim=1, clip=2.0))
   normalizer.update(torch.tensor([[-1.0], [1.0]]))
   assert normalizer.normalize(torch.tensor([[100.0]])).item() == 2.0
 
 
 def test_exponential_mode_weights_new_batch_by_one_minus_decay():
-  """After the first batch, a new batch moves the mean by ``1 - decay``."""
+  """After the first batch, a new batch moves the mean by 1 - decay."""
   cfg = RunningNormalizerCfg(dim=1, update_mode="exponential", decay=0.9)
   normalizer = fit_normalizer(cfg, [torch.zeros(4, 1), torch.ones(4, 1)])
   assert normalizer.mean.item() == pytest.approx(0.1)
@@ -62,7 +62,7 @@ def test_normalize_before_update_raises(normalizer):
 
 
 def test_update_rejects_wrong_width(normalizer):
-  """The last dimension of a batch must equal ``cfg.dim``."""
+  """The last dimension of a batch must equal cfg.dim."""
   with pytest.raises(ValueError, match="width 3"):
     normalizer.update(torch.zeros(4, 5))
 

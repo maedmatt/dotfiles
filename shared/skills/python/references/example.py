@@ -11,26 +11,25 @@ if TYPE_CHECKING:
   from collections.abc import Iterable
 
 _MIN_STD = 1e-6
-"""A standard deviation at or below this value is replaced by 1.0, so that a
-constant channel is shifted but not divided by a number near zero."""
+"""Standard deviations at or below this value are replaced by 1.0 so a
+constant channel is shifted without dividing by a number near zero."""
 
 
 @dataclass(kw_only=True)
 class RunningNormalizerCfg:
-  """Configuration for :class:`RunningNormalizer`."""
+  """Configuration for RunningNormalizer."""
 
   dim: int
   """Width of one observation."""
 
   clip: float | None = 5.0
-  """Normalized values are clamped to ``[-clip, clip]``. None disables clamping."""
+  """Normalized values are clamped to [-clip, clip]. None disables clamping."""
 
   update_mode: Literal["cumulative", "exponential"] = "cumulative"
-  """``cumulative`` gives every sample the same weight. ``exponential`` gives
-  recent batches more weight, set by ``decay``."""
+  """cumulative weights every sample equally. exponential favors recent batches."""
 
   decay: float = 0.99
-  """Share of the old statistics kept at each update in ``exponential`` mode."""
+  """Share of old statistics kept at each update in exponential mode."""
 
   def __post_init__(self) -> None:
     if self.dim <= 0:
@@ -40,29 +39,36 @@ class RunningNormalizerCfg:
     if not 0.0 < self.decay < 1.0:
       raise ValueError(f"decay must be in (0, 1), got {self.decay}.")
 
-  def build(self, device: str = "cpu") -> RunningNormalizer:
-    return RunningNormalizer(self, device)
-
 
 def fit_normalizer(
-  cfg: RunningNormalizerCfg, batches: Iterable[torch.Tensor], device: str = "cpu"
+  cfg: RunningNormalizerCfg,
+  batches: Iterable[torch.Tensor],
+  device: str = "cpu",
 ) -> RunningNormalizer:
-  """Build a normalizer and update it with every batch in ``batches``."""
-  normalizer = cfg.build(device)
+  """Create a normalizer and update it across every batch.
+
+  Args:
+    cfg: Normalizer configuration specifying observation width and update mode.
+    batches: Iterable of observation tensors, each of shape (..., cfg.dim).
+    device: Target torch device for stored statistics.
+
+  Returns:
+    A RunningNormalizer updated with all provided batches.
+  """
+  normalizer = RunningNormalizer(cfg, device=device)
   for batch in batches:
     normalizer.update(batch.to(device))
   return normalizer
 
 
 class RunningNormalizer:
-  """Normalizes observations with the statistics of the data it has seen.
+  """Normalizes observations using running per-channel statistics.
 
-  Call :meth:`update` with each new batch, then :meth:`normalize`. Statistics are
-  kept per channel: one mean and one standard deviation for each of the ``dim``
-  columns.
+  Call update() with each new batch before calling normalize(). Statistics are
+  stored per channel (one mean and one variance for each of the dim columns).
   """
 
-  def __init__(self, cfg: RunningNormalizerCfg, device: str = "cpu"):
+  def __init__(self, cfg: RunningNormalizerCfg, device: str = "cpu") -> None:
     self.cfg = cfg
     self.device = device
     self._count = 0
@@ -73,31 +79,30 @@ class RunningNormalizer:
 
   @property
   def mean(self) -> torch.Tensor:
-    """Per-channel mean. Shape (dim,)."""
+    """Per-channel mean of shape (dim,)."""
     return self._mean
 
   @property
   def std(self) -> torch.Tensor:
-    """Per-channel standard deviation. Shape (dim,)."""
+    """Per-channel standard deviation of shape (dim,)."""
     std = self._var.sqrt()
     return torch.where(std > _MIN_STD, std, torch.ones_like(std))
 
   # Methods.
 
   def update(self, obs: torch.Tensor) -> None:
-    """Fold a batch of observations into the statistics.
+    """Fold a batch of observations into the running statistics.
 
     Args:
-      obs: Observations of shape (..., dim). All leading dimensions count as
-        samples.
+      obs: Observation tensor of shape (..., dim). All leading dimensions count
+        as samples.
     """
     batch = self._flatten(obs)
     if batch.shape[0] == 0:
       return
     weight = self._batch_weight(batch.shape[0])
     delta = batch.mean(dim=0) - self._mean
-    # Variance of two merged groups: the weighted variances of each group, plus
-    # the spread between the two group means.
+    # Variance of two merged groups: weighted group variances plus mean spread.
     self._var = (
       (1.0 - weight) * self._var
       + weight * batch.var(dim=0, unbiased=False)
@@ -107,7 +112,15 @@ class RunningNormalizer:
     self._count += batch.shape[0]
 
   def normalize(self, obs: torch.Tensor) -> torch.Tensor:
-    """Return ``(obs - mean) / std`` with the shape of ``obs``."""
+    """Normalize observations to zero mean and unit variance.
+
+    Args:
+      obs: Observation tensor of shape (..., dim).
+
+    Returns:
+      Normalized tensor with the same shape and device as obs, optionally
+      clamped to [-cfg.clip, cfg.clip].
+    """
     if self._count == 0:
       raise RuntimeError("normalize() called before update().")
     normalized = (obs - self._mean) / self.std
@@ -125,7 +138,7 @@ class RunningNormalizer:
     return obs.reshape(-1, self.cfg.dim)
 
   def _batch_weight(self, batch_size: int) -> float:
-    """Share of the updated statistics that comes from the new batch."""
+    """Compute the weight assigned to the incoming batch."""
     if self.cfg.update_mode == "exponential" and self._count > 0:
       return 1.0 - self.cfg.decay
     return batch_size / (self._count + batch_size)
