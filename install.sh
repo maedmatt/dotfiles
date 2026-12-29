@@ -22,8 +22,8 @@ tmux, yazi, ruff, herdr, btop, and platform bindings).
 
 Targets:
   --dotfiles     Link core shell, editor, and terminal dotfiles
-  --claude       Link Claude Code rules, commands, skills, settings, statusline
-  --codex        Link Codex rules, prompts, skills, and optional local config
+  --claude       Link Claude Code rules, skills, settings, statusline
+  --codex        Link Codex rules, skills, and optional local config
   --pi           Link Pi config, extensions, themes, rules, and skills
   --omp          Link Oh My Pi config, rules, and skills
   --agy          Link agy (Antigravity CLI) rules and skills
@@ -104,6 +104,20 @@ link() {
     echo "$dst -> $src"
 }
 
+# Remove a single broken symlink $1 when its target points under $2.
+prune_single_link() {
+    local entry="$1"
+    local prefix="$2"
+    if [ -L "$entry" ] && [ ! -e "$entry" ] && [[ "$(readlink "$entry")" == "$prefix"* ]]; then
+        if $DRY_RUN; then
+            echo "[dry-run] remove stale $entry"
+        else
+            rm "$entry"
+            echo "Removed stale $entry"
+        fi
+    fi
+}
+
 # Remove broken symlinks in $1 whose targets point under $2.
 prune_links() {
     local dir="$1"
@@ -140,7 +154,7 @@ link_skills() {
 install_claude() {
     echo "Installing Claude Code config..."
     link "$DOTFILES/shared/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-    link "$DOTFILES/shared/claude/commands" "$HOME/.claude/commands"
+    prune_single_link "$HOME/.claude/commands" "$DOTFILES/shared/claude/commands"
     link_skills "$HOME/.claude/skills"
     link "$DOTFILES/shared/claude/settings.json" "$HOME/.claude/settings.json"
     link "$DOTFILES/shared/ccstatusline" "$HOME/.config/ccstatusline"
@@ -152,7 +166,7 @@ install_codex() {
     if [ -f "$DOTFILES/shared/codex/config.toml" ]; then
         link "$DOTFILES/shared/codex/config.toml" "$HOME/.codex/config.toml"
     fi
-    link "$DOTFILES/shared/codex/prompts" "$HOME/.codex/prompts"
+    prune_single_link "$HOME/.codex/prompts" "$DOTFILES/shared/codex/prompts"
 }
 
 install_pi() {
@@ -230,11 +244,32 @@ install_dotfiles() {
     fi
     if [[ "$PLATFORM" == "macos" ]]; then
         link "$DOTFILES/macos/karabiner/karabiner.json" "$HOME/.config/karabiner/karabiner.json"
+        link "$DOTFILES/macos/omniwm/settings.luau" "$HOME/.config/omniwm/settings.luau"
+        link "$DOTFILES/macos/omniwm/shell/shell.luau" "$HOME/.config/omniwm/shell/shell.luau"
+        link "$DOTFILES/macos/omniwm/shell/.luaurc" "$HOME/.config/omniwm/shell/.luaurc"
+        link "$DOTFILES/macos/omniwm/shell/widgets" "$HOME/.config/omniwm/shell/widgets"
     fi
 }
 
+check_link_target() {
+    local dst="$1"
+    local expected="$2"
+    if [ -L "$dst" ]; then
+        local actual
+        actual="$(readlink "$dst")"
+        if [ "$actual" != "$expected" ]; then
+            echo "DRIFTED: $dst -> $actual (expected $expected)"
+            return 1
+        fi
+    elif [ -e "$dst" ]; then
+        echo "DRIFTED: $dst is a regular file or directory (expected symlink -> $expected)"
+        return 1
+    fi
+    return 0
+}
+
 check_setup() {
-    local broken=0
+    local issues=0
     echo "Checking managed symlinks..."
     for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.grok/skills" "$HOME/.pi/agent/extensions"; do
         [ -d "$dir" ] || continue
@@ -242,12 +277,19 @@ check_setup() {
         for entry in "$dir"/*; do
             if [ -L "$entry" ] && [ ! -e "$entry" ]; then
                 echo "BROKEN: $entry -> $(readlink "$entry")"
-                broken=$((broken + 1))
+                issues=$((issues + 1))
             fi
         done
         shopt -u nullglob
     done
-    if [ "$broken" -eq 0 ]; then
+    if [[ "$PLATFORM" == "macos" ]]; then
+        check_link_target "$HOME/.config/ghostty" "$DOTFILES/macos/ghostty" || issues=$((issues + 1))
+        check_link_target "$HOME/.config/karabiner/karabiner.json" "$DOTFILES/macos/karabiner/karabiner.json" || issues=$((issues + 1))
+        check_link_target "$HOME/.config/omniwm/settings.luau" "$DOTFILES/macos/omniwm/settings.luau" || issues=$((issues + 1))
+        check_link_target "$HOME/.config/omniwm/shell/shell.luau" "$DOTFILES/macos/omniwm/shell/shell.luau" || issues=$((issues + 1))
+        check_link_target "$HOME/.config/omniwm/shell/widgets" "$DOTFILES/macos/omniwm/shell/widgets" || issues=$((issues + 1))
+    fi
+    if [ "$issues" -eq 0 ]; then
         echo "All checked symlinks resolve cleanly."
     fi
 
@@ -263,7 +305,7 @@ check_setup() {
     else
         echo "Missing CLI tools: ${missing[*]}"
     fi
-    [ "$broken" -eq 0 ]
+    [ "$issues" -eq 0 ]
 }
 
 if $DO_CLAUDE; then install_claude; fi

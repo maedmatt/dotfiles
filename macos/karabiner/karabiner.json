@@ -1,10 +1,11 @@
 {
+    "global": { "show_in_menu_bar": false },
     "profiles": [
         {
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Right Option -> Cmd+Ctrl+Alt (AeroSpace leader; left Option free for typing)",
+                        "description": "Right Option -> Cmd+Ctrl+Opt: Wispr Flow push-to-talk dictation (speech to text). Keep Right Option reserved for this.",
                         "manipulators": [
                             {
                                 "from": {
@@ -16,6 +17,126 @@
                                         "key_code": "left_command",
                                         "modifiers": ["left_control", "left_option"]
                                     }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Built-in keyboard (Italian - Pro): key left of 1 types ` and Shift ~ like a US keyboard; Left Option+it types backslash, Left Option+Shift+it types pipe. Frees Option+5 and Option+9 for OmniWM workspaces.",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "identifiers": [{ "is_built_in_keyboard": true }],
+                                        "type": "device_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "non_us_backslash",
+                                    "modifiers": { "mandatory": ["left_option", "shift"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    {
+                                        "conditions": [
+                                            {
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }],
+                                                "type": "input_source_unless"
+                                            }
+                                        ],
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }
+                                    },
+                                    { "key_code": "non_us_backslash", "modifiers": ["left_shift"] }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "identifiers": [{ "is_built_in_keyboard": true }],
+                                        "type": "device_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "non_us_backslash",
+                                    "modifiers": { "mandatory": ["left_option"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    {
+                                        "conditions": [
+                                            {
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }],
+                                                "type": "input_source_unless"
+                                            }
+                                        ],
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }
+                                    },
+                                    { "key_code": "non_us_backslash" }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "identifiers": [{ "is_built_in_keyboard": true }],
+                                        "type": "device_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "non_us_backslash",
+                                    "modifiers": { "mandatory": ["shift"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    {
+                                        "conditions": [
+                                            {
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }],
+                                                "type": "input_source_unless"
+                                            }
+                                        ],
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }
+                                    },
+                                    { "key_code": "5", "modifiers": ["right_option"] }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "identifiers": [{ "is_built_in_keyboard": true }],
+                                        "type": "device_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "non_us_backslash",
+                                    "modifiers": { "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    {
+                                        "conditions": [
+                                            {
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }],
+                                                "type": "input_source_unless"
+                                            }
+                                        ],
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }
+                                    },
+                                    { "key_code": "non_us_backslash", "modifiers": ["right_option"] }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Left Option+Return: open a new Ghostty window (like Super+Return on Omarchy)",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "key_code": "return_or_enter",
+                                    "modifiers": { "mandatory": ["left_option"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    { "shell_command": "osascript -e 'if application \"Ghostty\" is running then' -e 'tell application \"Ghostty\" to new window' -e 'end if' -e 'tell application \"Ghostty\" to activate'" }
                                 ],
                                 "type": "basic"
                             }
@@ -45,17 +166,11 @@
                                     {
                                         "conditions": [
                                             {
-                                                "input_sources": [
-                                                    {
-                                                        "input_source_id": "^com\\.apple\\.keylayout\\.US$"
-                                                    }
-                                                ],
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.US$" }],
                                                 "type": "input_source_unless"
                                             }
                                         ],
-                                        "select_input_source": {
-                                            "input_source_id": "^com\\.apple\\.keylayout\\.US$"
-                                        }
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.US$" }
                                     },
                                     { "from_event": true }
                                 ],
@@ -81,17 +196,11 @@
                                     {
                                         "conditions": [
                                             {
-                                                "input_sources": [
-                                                    {
-                                                        "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$"
-                                                    }
-                                                ],
+                                                "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }],
                                                 "type": "input_source_unless"
                                             }
                                         ],
-                                        "select_input_source": {
-                                            "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$"
-                                        }
+                                        "select_input_source": { "input_source_id": "^com\\.apple\\.keylayout\\.Italian-Pro$" }
                                     },
                                     { "from_event": true }
                                 ],

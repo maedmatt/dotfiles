@@ -22,7 +22,7 @@ Task-specific procedures live under `shared/skills/`. Each skill directory conta
 
 `install.sh` links each folder in `shared/skills/` individually into three real local directories:
 
-- `~/.agents/skills/` for Codex, Pi, Oh My Pi, Amp, and agy (via `shared/agy/skills.json` linked to `~/.gemini/config/skills.json`)
+- `~/.agents/skills/` for Codex, Pi, Oh My Pi, Amp, and agy (via `shared/agy/skills.json` linked to `~/.gemini/config/skills.json`). In Codex CLI, type `$` (not `/`) to open the skill suggestion popup, or run `/skills` to list loaded skills.
 - `~/.claude/skills/` for Claude Code
 - `~/.grok/skills/` for Grok CLI (which does not scan `~/.agents/skills/`)
 

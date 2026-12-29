@@ -24,8 +24,8 @@ shared/
 ├── agy/            # agy skills.json (points agy at ~/.agents/skills)
 ├── btop/           # btop config (skipped on Omarchy)
 ├── ccstatusline/   # Claude Code status line
-├── claude/         # Claude Code rules, commands, and settings
-├── codex/          # Codex AGENTS.md symlink and prompts
+├── claude/         # Claude Code rules and settings
+├── codex/          # Codex AGENTS.md symlink
 ├── ghostty/        # cross-platform terminal settings
 ├── herdr/          # Herdr terminal workspace config
 ├── nvim/           # Neovim 0.12 config (ty + ruff Python LSP)
@@ -36,7 +36,7 @@ shared/
 ├── skills/         # shared Agent Skills across all seven harnesses
 ├── tmux.conf       # tmux config
 └── yazi/           # Yazi file manager config
-macos/              # zshrc, ghostty, Karabiner-Elements
+macos/              # zshrc, ghostty, Karabiner-Elements, OmniWM
 linux/              # bashrc, ghostty, shared Hyprland bindings
 docs/               # topic guides
 ```

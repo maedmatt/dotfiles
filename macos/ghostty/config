@@ -3,3 +3,7 @@ config-file = ~/dotfiles/shared/ghostty/config
 
 macos-non-native-fullscreen = true
 macos-titlebar-style = hidden
+
+# Command+Return would toggle Ghostty's fullscreen, which fights OmniWM's tiling.
+# Use OmniWM's fullscreen (Left Option+F) instead.
+keybind = super+enter=unbind

@@ -8,14 +8,12 @@
  *
  * Captures only reading-relevant content:
  *   - user prompts
- *   - assistant text (lesson prose)
- *   - quiz / ask_user_question Q&A blocks
+ *   - assistant text
+ *   - ask_user_question Q&A blocks
  * Other tools (bash, read, write, edit, ...) are omitted.
  *
- * Quiz/ask questions are written BEFORE the user answers (on tool_call), so the
- * reader sees the question appear live; the answer + feedback are appended on
- * tool_result. The question block NEVER contains the correct answer or
- * explanation (the user reads this file live).
+ * Questions are written BEFORE the user answers (on tool_call), so the reader
+ * sees the question appear live; the answer is appended on tool_result.
  *
  * Commands:
  *   /md-log <name>      — Link <name>.md in the default learning folder, creating it if missing.
@@ -37,7 +35,7 @@ import * as path from "node:path";
 
 const DEFAULT_LOG_DIR = path.join(os.homedir(), "Documents", "01 Projects", "matt-second-brain", "learning");
 
-const QA_TOOLS = new Set(["quiz", "ask_user_question"]);
+const QA_TOOL = "ask_user_question";
 
 export default function mdLog(pi: ExtensionAPI) {
 	let logFile: string | null = null;
@@ -133,54 +131,6 @@ export default function mdLog(pi: ExtensionAPI) {
 		return callout("question", label, body);
 	}
 
-	function answerCalloutQuiz(details: any): string {
-		const status = details?.status;
-		if (status === "cancelled") {
-			return callout("warning", "Quiz — cancelled", ["(user skipped)"]);
-		}
-		if (status === "unavailable") {
-			return callout("warning", "Quiz — unavailable", [details?.message || ""]);
-		}
-		// "I don't know" is neither correct nor incorrect — it's a distinct signal,
-		// so it never renders as a red ✗.
-		const dontKnow = details?.dontKnow === true;
-		const correct = details?.correct === true;
-		const type = dontKnow ? "question" : correct ? "success" : "failure";
-		const title = dontKnow
-			? "Quiz — I don't know"
-			: correct
-				? "Quiz — correct ✓"
-				: "Quiz — incorrect ✗";
-		const body: string[] = [];
-
-		if (dontKnow) {
-			body.push("Your answer: I don't know");
-		} else {
-			const answers: any[] = details?.answers || [];
-			const sel = answers.map((a) => `${a.index}. ${a.label}`).join(", ") || "(none)";
-			body.push(`Your answer: ${sel}`);
-		}
-
-		const correctIndices: number[] = details?.correctIndices || [];
-		const correctStr = correctIndices.map((i) => `${i}`).join(", ");
-		body.push(`Correct answer: ${correctStr}`);
-
-		// Optional free-text note the user typed in the always-present note field.
-		// Only present (in details) when non-empty, so no guard for empty strings.
-		if (details?.note) {
-			body.push("");
-			const noteLines = String(details.note).split("\n");
-			body.push(`Note: ${noteLines[0]}`);
-			for (let i = 1; i < noteLines.length; i++) body.push(noteLines[i]);
-		}
-
-		if (details?.explanation) {
-			body.push("");
-			for (const line of String(details.explanation).split("\n")) body.push(line);
-		}
-		return callout(type, title, body);
-	}
-
 	function answerCalloutAsk(details: any): string {
 		const status = details?.status;
 		if (status === "cancelled") {
@@ -236,7 +186,7 @@ export default function mdLog(pi: ExtensionAPI) {
 	pi.on("tool_call", async (event, _ctx) => {
 		if (!logFile) return;
 		const toolName = (event as any).toolName;
-		if (toolName !== "ask_user_question") return;
+		if (toolName !== QA_TOOL) return;
 		const input = (event as any).input || {};
 		const question: string = input.question || "";
 		const context: string | undefined = input.details?.trim() || undefined;
@@ -245,39 +195,12 @@ export default function mdLog(pi: ExtensionAPI) {
 		await withLock(() => appendToFile(block));
 	});
 
-	// quiz DOES shuffle its options inside execute(), so the tool_call args are
-	// the pre-shuffle author order — NOT what the user is shown. quiz emits an
-	// onUpdate() with the true (post-shuffle) order before it blocks on the
-	// user's answer; wait for that instead so the logged order always matches
-	// what's on screen. Guard against duplicate writes if multiple updates fire
-	// for the same call.
-	const loggedQuizQuestion = new Set<string>();
-	pi.on("tool_execution_update", async (event, _ctx) => {
-		if (!logFile) return;
-		const toolName = (event as any).toolName;
-		if (toolName !== "quiz") return;
-		const toolCallId = (event as any).toolCallId;
-		if (loggedQuizQuestion.has(toolCallId)) return;
-		const shuffled = (event as any).partialResult?.details?.options as Array<{ index: number; label: string }> | undefined;
-		if (!shuffled || shuffled.length === 0) return;
-		loggedQuizQuestion.add(toolCallId);
-		const input = (event as any).args || {};
-		const question: string = input.question || "";
-		const context: string | undefined = input.details?.trim() || undefined;
-		const options = shuffled.map((o) => ({ label: o.label }));
-		const block = questionCallout("Quiz", question, context, options);
-		await withLock(() => appendToFile(block));
-	});
-
 	pi.on("tool_result", async (event, _ctx) => {
 		if (!logFile) return;
 		const toolName = (event as any).toolName;
-		if (!QA_TOOLS.has(toolName)) return;
+		if (toolName !== QA_TOOL) return;
 		const details = (event as any).details;
-		const block = toolName === "quiz"
-			? answerCalloutQuiz(details)
-			: answerCalloutAsk(details);
-		await withLock(() => appendToFile(block));
+		await withLock(() => appendToFile(answerCalloutAsk(details)));
 	});
 
 	// --- Commands ---
@@ -404,7 +327,7 @@ export default function mdLog(pi: ExtensionAPI) {
 			if (msg.role === "assistant") {
 				// Index tool calls for later pairing.
 				for (const c of msg.content || []) {
-					if (c.type === "toolCall" && QA_TOOLS.has(c.name)) {
+					if (c.type === "toolCall" && c.name === QA_TOOL) {
 						toolCallArgs.set(c.id, { name: c.name, args: c.arguments });
 					}
 				}
@@ -417,29 +340,14 @@ export default function mdLog(pi: ExtensionAPI) {
 			}
 
 			if (msg.role === "toolResult") {
-				if (!QA_TOOLS.has(msg.toolName)) continue;
+				if (msg.toolName !== QA_TOOL) continue;
 				const tc = toolCallArgs.get(msg.toolCallId);
-				// Question block. For quiz, use the persisted result's `details.options`
-				// — the TRUE post-shuffle display order the user actually saw — rather
-				// than the original tool-call args, which are the pre-shuffle author
-				// order and can mismatch what's on screen. ask_user_question never
-				// shuffles, so its tool-call args are already the true order.
 				if (tc) {
 					const a = tc.args || {};
-					const label = tc.name === "quiz" ? "Quiz" : "Question";
-					const shuffled = msg.toolName === "quiz"
-						? (msg.details?.options as Array<{ index: number; label: string }> | undefined)
-						: undefined;
-					const options = shuffled && shuffled.length > 0
-						? shuffled.map((o) => ({ label: o.label }))
-						: (Array.isArray(a.options) ? a.options : []);
-					blocks.push(questionCallout(label, a.question || "", a.details?.trim() || undefined, options));
+					const options = Array.isArray(a.options) ? a.options : [];
+					blocks.push(questionCallout("Question", a.question || "", a.details?.trim() || undefined, options));
 				}
-				if (msg.toolName === "quiz") {
-					blocks.push(answerCalloutQuiz(msg.details));
-				} else {
-					blocks.push(answerCalloutAsk(msg.details));
-				}
+				blocks.push(answerCalloutAsk(msg.details));
 				continue;
 			}
 		}

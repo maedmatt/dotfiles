@@ -31,6 +31,7 @@ On Ubuntu worker machines:
 | [nvitop](https://github.com/XuehaiPan/nvitop) | GPU monitor on NVIDIA machines (`uv tool install nvitop`) |
 | [Ghostty](https://ghostty.org/download) | Terminal on macOS and Omarchy (`macos/ghostty`, `linux/ghostty`) |
 | [Karabiner-Elements](https://karabiner-elements.pqrs.org/) | macOS keyboard remapping (`macos/karabiner`) |
+| [OmniWM](https://github.com/OmniNull/OmniWM) | macOS tiling window manager and status bar (`macos/omniwm`) |
 | [TeX Live](https://www.tug.org/texlive/) ([MacTeX](https://www.tug.org/mactex/)) and [zathura](https://pwmt.org/projects/zathura/) | LaTeX editing in Neovim (`vimtex` and `texlab`) |
 
 ## Development
