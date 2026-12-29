@@ -9,11 +9,24 @@ If `HERDR_ENV` is not `1`, Herdr is not active in this session, so skip this ski
 
 Run `herdr --skill` and follow what it prints, because it always matches the installed version. The rules below add to it and take precedence where they differ.
 
+## Briefing workers
+
+Capable models follow written instructions literally. When a lead sends a numbered itinerary, a fixed output template, or a list of prohibitions, the worker checks off every item instead of exercising its own judgment, which balloons diffs and hides unscripted edge cases.
+
+Write each worker brief with only two things:
+
+- The goal: what the larger piece of work is for, what this worker owns (and does not own), and what done looks like so it can verify success on its own.
+- Exclusive context the worker cannot get from the files: the user's distilled intent and quality bar (read for meaning rather than pasting raw typos verbatim, and keep tentative ideas tentative instead of hardening them into strict rules), exact file paths or git refs, real constraints with their scope, reason, and exception, and any findings of your own clearly labelled as yours.
+
+Leave out step-by-step methods, checklists, answer templates, and rules the model already follows. Before sending a brief, read it as the receiving worker and cut any line that dictates how to solve the problem rather than clarifying what success requires.
+
+When briefing a review worker, start it cold: pass only the goal, the diff or files to inspect, and the question to answer, leaving out the author's framing, rationale, or rubric.
+
 ## Leading workers
 
 User messages and text sent via `herdr agent prompt` land in the same prompt and look identical in logs, so follow these rules:
 
-- Start every prompt you send with `[from <your agent name>]`. When passing on the user's words, quote them directly and never make them stronger.
+- Start every prompt you send with `[from <your agent name>]` so logs distinguish lead messages from user messages.
 - Before starting workers, load the `agent-usage` skill and follow it for the whole batch (which harness and model to start them on, when to start none, whether you may work yourself, and when to recheck). Skip this step when `agent-usage` is not installed.
 - After starting or prompting a worker, pass `--wait` to `herdr agent prompt` or run `herdr agent wait <name>` in the background. When the worker stops, read its output with `herdr agent read <name> --source recent-unwrapped` and pass its questions to the user.
 - When ending your turn while workers are still running, give one line per worker stating what it is doing so the user can redirect a worker without reading its pane.

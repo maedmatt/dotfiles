@@ -26,6 +26,6 @@ Open your final reply with one sentence stating where the work stands. Use numbe
 
 ## Tools and git
 
-Delegate independent subtasks to subagents and keep working while they run. Intervene if a subagent goes off track or is missing relevant context.
+Delegate independent subtasks or work that benefits from a fresh context, and keep working while subagents run. For multi-agent work, use the `herdr` skill. Brief subagents with the goal and exclusive context rather than step-by-step checklists or templates (apply the `prompting-models` skill for complex briefs), and keep reviewers cold without author framing.
 
 Never push unless the user explicitly asks. For commit messages, apply the `commits` skill.

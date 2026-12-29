@@ -50,4 +50,4 @@ Split the work by module, one worker per module with fixed interfaces between th
 
 ## 8. Close and report
 
-Commit structure changes apart from behavior changes, following `/commits`, and push only when the user allows it. Report in the format defined in `../ketchup/SKILL.md`, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 12), and how behavior was checked.
+Commit structure changes apart from behavior changes, following the `commits` skill, and push only when the user allows it. Report in the format defined in the `ketchup` skill, with its page for a large cleanup: what needs the user first (deletions waiting for approval), what was deleted and where its findings now live, what was kept and why, before and after numbers (files, lines, entry points, functions above complexity 12), and how behavior was checked.

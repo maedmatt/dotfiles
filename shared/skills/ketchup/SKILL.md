@@ -46,7 +46,7 @@ Agents that use `herdr agent prompt` are logged as the user. A message is an age
 
 Aim for about two minutes of reading, moving depth to the page and never dropping an item.
 
-**Words.** The user knows their field and their project, so infer what they know from the project and what they have worked on and skip the basics. Explain what they have not seen and let them ask about the rest. Follow the `technical-writing` skill (`../technical-writing/SKILL.md`) so the catch-up reads as a clean technical report usable by both the user and collaborators.
+**Words.** The user knows their field and their project, so infer what they know from the project and what they have worked on and skip the basics. Explain what they have not seen and let them ask about the rest. Follow the `technical-writing` skill so the catch-up reads as a clean technical report usable by both the user and collaborators.
 
 - For each item, say what happened, why, and what it means for the user's goal.
 - A name made up during the work (job numbers, gate names, worker nicknames, finding IDs) gets what it is where it first appears, or disappears. On the page, these names go in the glossary.

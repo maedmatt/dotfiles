@@ -14,7 +14,8 @@ return {
   {
     "saghen/blink.cmp",
     dependencies = { "rafamadriz/friendly-snippets" },
-    version = "*",
+    version = "1.*",
+    build = "git fetch --tags",
     opts = {
       snippets = { preset = "luasnip" },
       completion = { documentation = { auto_show = true } },

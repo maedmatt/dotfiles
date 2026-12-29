@@ -13,6 +13,12 @@ else
     SHELL_TARGET="$HOME/.bashrc"
 fi
 
+OMARCHY_DIR="${OMARCHY_DIR:-/usr/share/omarchy}"
+
+is_omarchy() {
+    [[ "$PLATFORM" == "linux" ]] && [ -d "$OMARCHY_DIR" ]
+}
+
 usage() {
     cat <<'EOF'
 Usage: ./install.sh [OPTIONS]
@@ -83,6 +89,11 @@ for arg in "$@"; do
             ;;
     esac
 done
+
+if $DO_CHECK && $HAS_TARGET; then
+    echo "--check audits managed symlinks read-only and cannot be combined with target flags." >&2
+    exit 2
+fi
 
 if ! $HAS_TARGET && ! $DO_CHECK; then
     DO_DOTFILES=true
@@ -228,84 +239,122 @@ install_plannotator() {
     link "$DOTFILES/shared/plannotator/config.json" "$HOME/.plannotator/config.json"
 }
 
-install_dotfiles() {
-    echo "Installing dotfiles..."
-    link "$DOTFILES/shared/tmux.conf" "$HOME/.tmux.conf"
-    link "$DOTFILES/shared/nvim" "$HOME/.config/nvim"
-    link "$DOTFILES/shared/yazi" "$HOME/.config/yazi"
-    link "$DOTFILES/shared/ruff/ruff.toml" "$HOME/.config/ruff/ruff.toml"
+# Single source of truth for core dotfiles links on the current host.
+# Invokes "$1 <src> <dst>" for every core dotfile link managed on this host.
+each_dotfile_link() {
+    local action="$1"
+    "$action" "$DOTFILES/shared/tmux.conf" "$HOME/.tmux.conf"
+    "$action" "$DOTFILES/shared/nvim" "$HOME/.config/nvim"
+    "$action" "$DOTFILES/shared/yazi" "$HOME/.config/yazi"
+    "$action" "$DOTFILES/shared/ruff/ruff.toml" "$HOME/.config/ruff/ruff.toml"
     # Omarchy owns btop and ghostty so they follow the active Omarchy theme.
-    [ -d /usr/share/omarchy ] || link "$DOTFILES/shared/btop/btop.conf" "$HOME/.config/btop/btop.conf"
-    link "$DOTFILES/shared/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-    [ -d /usr/share/omarchy ] || link "$DOTFILES/$PLATFORM/ghostty" "$HOME/.config/ghostty"
-    link "$DOTFILES/$PLATFORM/$SHELL_RC" "$SHELL_TARGET"
-    if [ -d /usr/share/omarchy ]; then
-        link "$DOTFILES/linux/hypr/bindings.lua" "$HOME/.config/hypr/shared-bindings.lua"
+    if ! is_omarchy; then
+        "$action" "$DOTFILES/shared/btop/btop.conf" "$HOME/.config/btop/btop.conf"
+    fi
+    "$action" "$DOTFILES/shared/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+    if ! is_omarchy; then
+        "$action" "$DOTFILES/$PLATFORM/ghostty" "$HOME/.config/ghostty"
+    fi
+    "$action" "$DOTFILES/$PLATFORM/$SHELL_RC" "$SHELL_TARGET"
+    if is_omarchy; then
+        "$action" "$DOTFILES/linux/hypr/bindings.lua" "$HOME/.config/hypr/shared-bindings.lua"
     fi
     if [[ "$PLATFORM" == "macos" ]]; then
-        link "$DOTFILES/macos/karabiner/karabiner.json" "$HOME/.config/karabiner/karabiner.json"
-        link "$DOTFILES/macos/omniwm/settings.luau" "$HOME/.config/omniwm/settings.luau"
-        link "$DOTFILES/macos/omniwm/shell/shell.luau" "$HOME/.config/omniwm/shell/shell.luau"
-        link "$DOTFILES/macos/omniwm/shell/.luaurc" "$HOME/.config/omniwm/shell/.luaurc"
-        link "$DOTFILES/macos/omniwm/shell/widgets" "$HOME/.config/omniwm/shell/widgets"
+        "$action" "$DOTFILES/macos/karabiner/karabiner.json" "$HOME/.config/karabiner/karabiner.json"
+        "$action" "$DOTFILES/macos/omniwm/settings.luau" "$HOME/.config/omniwm/settings.luau"
+        "$action" "$DOTFILES/macos/omniwm/shell/shell.luau" "$HOME/.config/omniwm/shell/shell.luau"
+        "$action" "$DOTFILES/macos/omniwm/shell/.luaurc" "$HOME/.config/omniwm/shell/.luaurc"
+        "$action" "$DOTFILES/macos/omniwm/shell/widgets" "$HOME/.config/omniwm/shell/widgets"
     fi
 }
 
-check_link_target() {
-    local dst="$1"
-    local expected="$2"
+install_dotfiles() {
+    echo "Installing dotfiles..."
+    each_dotfile_link link
+}
+
+CHECK_ISSUES=0
+
+# Audit one managed symlink ($1 expected source, $2 destination).
+# Increments CHECK_ISSUES and returns 0 so each_dotfile_link checks every link.
+check_link() {
+    local src="$1"
+    local dst="$2"
     if [ -L "$dst" ]; then
         local actual
         actual="$(readlink "$dst")"
-        if [ "$actual" != "$expected" ]; then
-            echo "DRIFTED: $dst -> $actual (expected $expected)"
-            return 1
+        if [ "$actual" != "$src" ]; then
+            if [ ! -e "$dst" ]; then
+                echo "BROKEN: $dst -> $actual (expected $src)"
+            else
+                echo "DRIFTED: $dst -> $actual (expected $src)"
+            fi
+            CHECK_ISSUES=$((CHECK_ISSUES + 1))
+        elif [ ! -e "$dst" ]; then
+            echo "BROKEN: $dst -> $actual (target does not exist)"
+            CHECK_ISSUES=$((CHECK_ISSUES + 1))
         fi
     elif [ -e "$dst" ]; then
-        echo "DRIFTED: $dst is a regular file or directory (expected symlink -> $expected)"
-        return 1
+        echo "DRIFTED: $dst is a regular file or directory (expected symlink -> $src)"
+        CHECK_ISSUES=$((CHECK_ISSUES + 1))
+    else
+        echo "MISSING: $dst (expected symlink -> $src)"
+        CHECK_ISSUES=$((CHECK_ISSUES + 1))
     fi
-    return 0
+}
+
+has_tool() {
+    local tool="$1"
+    if command -v "$tool" >/dev/null 2>&1; then
+        return 0
+    fi
+    # Debian and Ubuntu package fd as fdfind.
+    if [[ "$tool" == "fd" ]] && command -v fdfind >/dev/null 2>&1; then
+        return 0
+    fi
+    return 1
 }
 
 check_setup() {
-    local issues=0
+    CHECK_ISSUES=0
     echo "Checking managed symlinks..."
-    for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.grok/skills" "$HOME/.pi/agent/extensions"; do
+    each_dotfile_link check_link
+    shopt -s nullglob
+    for dir in \
+        "$HOME/.agents/skills" \
+        "$HOME/.claude/skills" \
+        "$HOME/.grok/skills" \
+        "$HOME/.pi/agent/extensions" \
+        "$HOME/.pi/agent/themes"; do
         [ -d "$dir" ] || continue
-        shopt -s nullglob
         for entry in "$dir"/*; do
             if [ -L "$entry" ] && [ ! -e "$entry" ]; then
                 echo "BROKEN: $entry -> $(readlink "$entry")"
-                issues=$((issues + 1))
+                CHECK_ISSUES=$((CHECK_ISSUES + 1))
             fi
         done
-        shopt -u nullglob
     done
-    if [[ "$PLATFORM" == "macos" ]]; then
-        check_link_target "$HOME/.config/ghostty" "$DOTFILES/macos/ghostty" || issues=$((issues + 1))
-        check_link_target "$HOME/.config/karabiner/karabiner.json" "$DOTFILES/macos/karabiner/karabiner.json" || issues=$((issues + 1))
-        check_link_target "$HOME/.config/omniwm/settings.luau" "$DOTFILES/macos/omniwm/settings.luau" || issues=$((issues + 1))
-        check_link_target "$HOME/.config/omniwm/shell/shell.luau" "$DOTFILES/macos/omniwm/shell/shell.luau" || issues=$((issues + 1))
-        check_link_target "$HOME/.config/omniwm/shell/widgets" "$DOTFILES/macos/omniwm/shell/widgets" || issues=$((issues + 1))
-    fi
-    if [ "$issues" -eq 0 ]; then
+    shopt -u nullglob
+    if [ "$CHECK_ISSUES" -eq 0 ]; then
         echo "All checked symlinks resolve cleanly."
+    else
+        echo "Found $CHECK_ISSUES symlink issue(s). Re-run ./install.sh for the affected target(s)."
     fi
 
     echo "Checking core CLI tools..."
     local missing=()
     for tool in nvim rg fd fzf jq gh uv ruff ty shellcheck; do
-        if ! command -v "$tool" >/dev/null 2>&1; then
+        if ! has_tool "$tool"; then
             missing+=("$tool")
         fi
     done
     if [ "${#missing[@]}" -eq 0 ]; then
         echo "All core CLI tools are on PATH."
     else
-        echo "Missing CLI tools: ${missing[*]}"
+        echo "Note: missing CLI tools on PATH (non-fatal, see docs/tools.md): ${missing[*]}"
     fi
-    [ "$issues" -eq 0 ]
+
+    [ "$CHECK_ISSUES" -eq 0 ]
 }
 
 if $DO_CLAUDE; then install_claude; fi
@@ -319,6 +368,11 @@ if $DO_PLANNOTATOR; then install_plannotator; fi
 # Codex, Pi, Oh My Pi, agy, and Amp all read ~/.agents/skills.
 if $DO_CODEX || $DO_PI || $DO_OMP || $DO_AGY || $DO_AMP; then link_skills "$HOME/.agents/skills"; fi
 if $DO_DOTFILES; then install_dotfiles; fi
-if $DO_CHECK; then check_setup; fi
+if $DO_CHECK; then
+    if check_setup; then
+        exit 0
+    fi
+    exit 1
+fi
 
 echo "Done!"
