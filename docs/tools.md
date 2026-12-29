@@ -41,7 +41,8 @@ On Ubuntu worker machines:
 | [ruff](https://docs.astral.sh/ruff/) | Python formatting, linting, complexity checks (`C901`), and Neovim Python diagnostics (`uv tool install ruff`) |
 | [ty](https://docs.astral.sh/ty/) | Python type checking and Neovim Python LSP (`uv tool install ty`) |
 | [vulture](https://github.com/jendrikseipp/vulture) | Dead-code scan candidates for `/consolidate` (`uv tool install vulture`) |
-| [shellcheck](https://www.shellcheck.net/) | Shell script linting (`install.sh` and hooks) |
+| [biome](https://biomejs.dev/) | TypeScript, JavaScript, JSON, and CSS linting and formatting in Neovim and web repos |
+| [shellcheck](https://www.shellcheck.net/) | Shell script linting (`install.sh`, hooks, and Neovim `bashls`) |
 | [gh](https://github.com/cli/cli) | GitHub CLI used interactively and by agents |
 | [jq](https://jqlang.org/download/) | JSON processing in shell scripts and Neovim formatting |
 | [hf](https://huggingface.co/docs/huggingface_hub/guides/cli) | Hugging Face Hub CLI and the external `hf-cli` skill |

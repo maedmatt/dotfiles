@@ -1,11 +1,21 @@
 return {
-  { "mason-org/mason.nvim", lazy = false, config = true },
+  { "mason-org/mason.nvim", lazy = false, opts = { PATH = "append" } },
   {
     "WhoIsSethDaniel/mason-tool-installer.nvim",
     lazy = false,
     opts = {
-      -- Standalone Rust/Go binaries only (Python LSP uses global ty + ruff).
-      ensure_installed = { "texlab", "stylua", "shfmt" },
+      -- Standalone binaries and Node LSPs only (Python uses global uv ty + ruff).
+      ensure_installed = {
+        "texlab",
+        "stylua",
+        "shfmt",
+        "vtsls",
+        "biome",
+        "clangd",
+        "clang-format",
+        "lua-language-server",
+        "bash-language-server",
+      },
     },
   },
 
@@ -26,7 +36,20 @@ return {
         return publish(err, result, ctx)
       end
 
-      vim.lsp.enable({ "ty", "ruff", "texlab" })
+      vim.lsp.config("clangd", {
+        cmd = { "clangd", "--background-index", "--clang-tidy" },
+      })
+
+      vim.lsp.enable({
+        "ty",
+        "ruff",
+        "texlab",
+        "vtsls",
+        "biome",
+        "clangd",
+        "lua_ls",
+        "bashls",
+      })
 
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
