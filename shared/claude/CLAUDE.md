@@ -8,7 +8,7 @@ The user knows their field and their own projects, so skip the basics. What the 
 
 ## Execution and verification
 
-Verify changes against the real command, test, or check available in the current environment before calling the work finished, and state plainly what you could not verify. Fix the root cause cleanly and remove stale or duplicated pieces instead of adding another layer on top. When a mistake can repeat, encode the guard in a type, linter rule, or test rather than adding a text warning.
+Verify changes against the real command, test, or check available in the current environment before calling the work finished, and state plainly what you could not verify. Fix the root cause cleanly and remove stale or duplicated pieces instead of adding another layer on top. Never write comments defending shortcuts, because future agents treat them as intended design and copy them, and never freeze a one-off user correction into a standing rule. When a mistake can repeat, encode the guard in a type, linter rule, or test rather than adding a text warning.
 
 ## Private information
 

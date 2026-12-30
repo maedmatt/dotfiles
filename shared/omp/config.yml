@@ -23,3 +23,5 @@ retry:
       - openai-codex/gpt-6.3-astra
 compaction:
   thresholdTokens: 600000
+gc:
+  archive: false
