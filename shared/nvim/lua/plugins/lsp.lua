@@ -3,9 +3,10 @@ return {
   {
     "WhoIsSethDaniel/mason-tool-installer.nvim",
     lazy = false,
-    opts = {
+    opts = function()
       -- Standalone binaries and Node LSPs only (Python uses global uv ty + ruff).
-      ensure_installed = {
+      -- Skip tools already present on PATH (for example Arch/Homebrew clangd).
+      local wanted = {
         "texlab",
         "stylua",
         "shfmt",
@@ -15,8 +16,12 @@ return {
         "clang-format",
         "lua-language-server",
         "bash-language-server",
-      },
-    },
+      }
+      local missing = vim.tbl_filter(function(tool)
+        return vim.fn.executable(tool) == 0
+      end, wanted)
+      return { ensure_installed = missing }
+    end,
   },
 
   {
